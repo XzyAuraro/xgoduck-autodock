@@ -47,18 +47,19 @@ PORT_Z_BED = BASE_THICK + PORT_Z_FLOOR    # 52.0 mm above print bed
 DOCK_TILT_DEG = 15.0      # seated backward lean of XGO Duck + V5 rear enclosure
 DOCK_TILT_TAN = math.tan(math.radians(DOCK_TILT_DEG))
 
-# Vertically stacked wide contact strips on dock (41 mm wide x 8 mm tall, 2.5 mm deep)
+# Vertically stacked wide contact strips on dock (41 mm wide x 8 mm tall, 1.5 mm deep -> 100% FLUSH!)
 STRIP_W = 41.0            # Y width of +, steel bar, and - strips (mm -> +-12 mm safe lateral contact!)
-STRIP_H = 8.0             # Z height of each strip (mm -> +-4.0 mm vertical tolerance vs 1.4 mm max drift)
-STRIP_DZ = 10.0           # center offset above/below PORT_Z_BED (upper=63.5, steel=53.5, lower=43.5 mm)
-STRIP_D_DOCK = 2.5        # recess depth into dock mating face (mm)
+STRIP_H = 8.0             # Z height of each strip (mm -> +-4.0 mm vertical tolerance vs 1.9 mm max drift)
+STRIP_DZ = 10.0           # center offset above/below PORT_Z_BED (upper=62.0, steel=52.0, lower=42.0 mm)
+STRIP_D_DOCK = 1.5        # flush recess for standard 1.5 mm FR4 single-sided copper PCB & 1.5 mm steel bar!
 
-# Vertically stacked Pogo-Pin pockets + center magnet pocket on V5 clip
+# Vertically stacked short Pogo-Pin pockets + flush center magnet pocket on V5 clip
 MAG_W_CLIP = 22.5         # center magnet pocket Y width (fits 20x8x3 mm or 15x6x3 mm flat magnet)
 MAG_H_CLIP = 9.5          # center magnet pocket Z height (mm)
-PIN_BOX = 6.0             # square mount pocket for each single spring Pogo-Pin (mm)
+MAG_D_CLIP = 3.0          # FLUSH 3.0 mm pocket depth for 3.0 mm thick flat magnet (0 mm recessed air gap!)
+PIN_BOX = 6.0             # square mount pocket for each short single spring Pogo-Pin (body 5.0-5.5 mm, total 7.0-8.0 mm)
 PIN_DZ_BODY = STRIP_DZ / math.cos(math.radians(DOCK_TILT_DEG))  # 10.353 mm along V5 rear face
-POGO_D_CLIP = 5.5         # depth into V5 clip (mm; +2.0 mm rear wire channel = 7.5 mm total boss)
+POGO_D_CLIP = 5.5         # pin pocket depth into V5 clip (mm; +2.0 mm rear wire channel = 7.5 mm total boss)
 
 
 def build_grid_solid(
@@ -331,7 +332,7 @@ def make_part2_v5_magnet_clip() -> tuple[np.ndarray, np.ndarray]:
         flanking central flat magnet pocket (22.5 x 9.5 x 5.5 mm at Z_clip=19.5 mm).
       - Verified 0 V5 STL vertex interference AND >10 mm vertical clearance above Part 1's 20 mm funnel rails!
     """
-    xs = [0.0, POGO_D_CLIP, 7.5, 12.0, 15.5]
+    xs = [0.0, MAG_D_CLIP, POGO_D_CLIP, 7.5, 12.0, 15.5]
     ys = [-32.75, -30.25, -MAG_W_CLIP / 2, -4.5, -PIN_BOX / 2, PIN_BOX / 2, 4.5, MAG_W_CLIP / 2, 30.25, 32.75]
     z_port = 19.5  # Z_v5 = -12.0 mm!
     z_pin_lo = z_port - PIN_DZ_BODY   # 9.147 mm
@@ -346,10 +347,10 @@ def make_part2_v5_magnet_clip() -> tuple[np.ndarray, np.ndarray]:
 
     def solid(x, y, z):
         if x < 7.5:
-            # Center flat magnet pocket (22.5 x 9.5 x 5.5 mm)
-            if x < POGO_D_CLIP and abs(y) <= MAG_W_CLIP / 2 and abs(z - z_port) <= MAG_H_CLIP / 2:
+            # FLUSH 3.0 mm deep center flat magnet pocket (22.5 x 9.5 x 3.0 mm -> 0 mm recessed air gap!)
+            if x < MAG_D_CLIP and abs(y) <= MAG_W_CLIP / 2 and abs(z - z_port) <= MAG_H_CLIP / 2:
                 return False
-            # Upper (+) and Lower (-) single Pogo-Pin pockets (6.0 x 6.0 x 5.5 mm each)
+            # Upper (+) and Lower (-) short single Pogo-Pin pockets (6.0 x 6.0 x 5.5 mm each)
             if x < POGO_D_CLIP and abs(y) <= PIN_BOX / 2:
                 if abs(z - z_pin_lo) <= PIN_BOX / 2 or abs(z - z_pin_hi) <= PIN_BOX / 2:
                     return False
@@ -461,7 +462,7 @@ def render_preview(dock_v, dock_t, clip_v, clip_t, stand_v, stand_t):
 
     # 1. Isometric
     ax1 = fig.add_subplot(2, 2, 1, projection="3d")
-    ax1.set_title("1. XGO-Dock v1.2 Assembled (Low 20mm Rails + 41mm Strips)", fontsize=11, fontweight="bold")
+    ax1.set_title("1. XGO-Dock v1.2.1 Assembled (20mm Rails + Flush 1.5mm Strips)", fontsize=11, fontweight="bold")
     dv = dock_v.copy()
     dv[:, 0] -= 30.0
     dv[:, 1] -= 78.0
@@ -514,7 +515,7 @@ def render_preview(dock_v, dock_t, clip_v, clip_t, stand_v, stand_t):
 
     # 3. V5 Rear Bracket (0 interference verified)
     ax3 = fig.add_subplot(2, 2, 3, projection="3d")
-    ax3.set_title("3. V5 Rear Bracket v1.2 (2 Vertical Pogo Pins + Center Magnet)", fontsize=11, fontweight="bold")
+    ax3.set_title("3. V5 Bracket v1.2.1 (Flush 3mm Magnet + 5.5mm Short-Pin Pockets)", fontsize=11, fontweight="bold")
     ax3.add_collection3d(Poly3DCollection(clip_v[clip_t], facecolor="#dd6b20", edgecolor="#7b341e", linewidths=0.25, alpha=0.92))
     ax3.set_xlim(-5, 25); ax3.set_ylim(-5, 70); ax3.set_zlim(-5, 42)
     ax3.set_xlabel("Depth X (mm)"); ax3.set_ylabel("Width Y (mm)"); ax3.set_zlabel("Height Z (mm)")
