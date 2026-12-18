@@ -1,0 +1,211 @@
+{
+  "policy": "/home1/beanbot/duck_project/xgo_duck/models/20261218_112_xgoduck_undock_v2_upright/xgoduck_scoot_undock_v2_iter1599.onnx",
+  "sha256": "3cac980007c3e592d48ccabef2fb967b7980a9bf2af6affb19c430ea1c353920",
+  "seconds": 4.0,
+  "vin": 7.6,
+  "results": {
+    "mu_0.45": [
+      {
+        "cmd": [
+          -0.08,
+          0.0
+        ],
+        "vx": -0.037,
+        "vy": 0.0074,
+        "wz": -0.054,
+        "z_mm": [
+          71.7,
+          71.2,
+          72.2
+        ],
+        "pitch_deg": [
+          4.5,
+          4.0,
+          5.1
+        ],
+        "roll_deg": -0.2,
+        "hip_min_margin_deg": -0.6,
+        "head_min_z_mm": 128.2,
+        "neck_pitch_deg": 19.6,
+        "fell": false,
+        "stood_up": false
+      },
+      {
+        "cmd": [
+          -0.05,
+          0.0
+        ],
+        "vx": -0.0098,
+        "vy": 0.0039,
+        "wz": -0.047,
+        "z_mm": [
+          71.5,
+          71.3,
+          71.7
+        ],
+        "pitch_deg": [
+          4.1,
+          3.9,
+          4.4
+        ],
+        "roll_deg": -0.1,
+        "hip_min_margin_deg": -0.6,
+        "head_min_z_mm": 128.5,
+        "neck_pitch_deg": 19.4,
+        "fell": false,
+        "stood_up": false
+      },
+      {
+        "cmd": [
+          -0.03,
+          0.0
+        ],
+        "vx": -0.0003,
+        "vy": 0.0001,
+        "wz": 0.003,
+        "z_mm": [
+          71.3,
+          71.2,
+          71.4
+        ],
+        "pitch_deg": [
+          3.9,
+          3.9,
+          4.1
+        ],
+        "roll_deg": -0.0,
+        "hip_min_margin_deg": -0.6,
+        "head_min_z_mm": 129.0,
+        "neck_pitch_deg": 19.1,
+        "fell": false,
+        "stood_up": false
+      },
+      {
+        "cmd": [
+          0.0,
+          0.0
+        ],
+        "vx": -0.0007,
+        "vy": 0.0,
+        "wz": 0.001,
+        "z_mm": [
+          71.4,
+          71.3,
+          71.5
+        ],
+        "pitch_deg": [
+          4.0,
+          4.0,
+          4.1
+        ],
+        "roll_deg": -0.0,
+        "hip_min_margin_deg": -0.7,
+        "head_min_z_mm": 129.2,
+        "neck_pitch_deg": 18.8,
+        "fell": false,
+        "stood_up": false
+      },
+      {
+        "cmd": [
+          0.05,
+          0.0
+        ],
+        "vx": 0.044,
+        "vy": -0.0075,
+        "wz": -0.016,
+        "z_mm": [
+          72.1,
+          70.9,
+          75.2
+        ],
+        "pitch_deg": [
+          4.9,
+          3.5,
+          8.7
+        ],
+        "roll_deg": 0.1,
+        "hip_min_margin_deg": -0.6,
+        "head_min_z_mm": 127.5,
+        "neck_pitch_deg": 19.6,
+        "fell": false,
+        "stood_up": false
+      },
+      {
+        "cmd": [
+          -0.05,
+          0.2
+        ],
+        "vx": -0.0117,
+        "vy": -0.0046,
+        "wz": 0.179,
+        "z_mm": [
+          71.6,
+          71.3,
+          71.8
+        ],
+        "pitch_deg": [
+          4.3,
+          4.0,
+          4.5
+        ],
+        "roll_deg": 0.2,
+        "hip_min_margin_deg": -0.6,
+        "head_min_z_mm": 127.1,
+        "neck_pitch_deg": 22.5,
+        "fell": false,
+        "stood_up": false
+      },
+      {
+        "cmd": [
+          -0.05,
+          -0.2
+        ],
+        "vx": -0.0108,
+        "vy": 0.0051,
+        "wz": -0.134,
+        "z_mm": [
+          71.5,
+          71.2,
+          71.8
+        ],
+        "pitch_deg": [
+          4.1,
+          3.9,
+          4.4
+        ],
+        "roll_deg": -0.4,
+        "hip_min_margin_deg": -0.6,
+        "head_min_z_mm": 129.1,
+        "neck_pitch_deg": 17.5,
+        "fell": false,
+        "stood_up": false
+      },
+      {
+        "cmd": [
+          0.0,
+          0.3
+        ],
+        "vx": 0.0009,
+        "vy": -0.0007,
+        "wz": 0.036,
+        "z_mm": [
+          71.5,
+          71.3,
+          72.0
+        ],
+        "pitch_deg": [
+          4.0,
+          3.9,
+          4.4
+        ],
+        "roll_deg": 0.5,
+        "hip_min_margin_deg": -0.7,
+        "head_min_z_mm": 127.7,
+        "neck_pitch_deg": 21.2,
+        "fell": false,
+        "stood_up": false
+      }
+    ]
+  },
+  "elapsed_s": 27.0
+}

@@ -1,0 +1,71 @@
+[
+  {
+    "name": "01_xgoduck_dock_base.stl",
+    "verts": 456,
+    "tris": 912,
+    "bbox_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bbox_max_mm": [
+      175.0,
+      156.0,
+      84.0
+    ],
+    "size_mm": [
+      175.0,
+      156.0,
+      84.0
+    ],
+    "volume_cm3": 273.01,
+    "est_pla_g": 118.5,
+    "watertight_manifold": true
+  },
+  {
+    "name": "02_xgoduck_v5_magnet_clip.stl",
+    "verts": 186,
+    "tris": 372,
+    "bbox_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bbox_max_mm": [
+      15.5,
+      65.5,
+      37.0
+    ],
+    "size_mm": [
+      15.5,
+      65.5,
+      37.0
+    ],
+    "volume_cm3": 18.9,
+    "est_pla_g": 8.2,
+    "watertight_manifold": true
+  },
+  {
+    "name": "03_xgoduck_dock_apriltag_stand.stl",
+    "verts": 84,
+    "tris": 164,
+    "bbox_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bbox_max_mm": [
+      80.0,
+      128.0,
+      5.0
+    ],
+    "size_mm": [
+      80.0,
+      128.0,
+      5.0
+    ],
+    "volume_cm3": 35.41,
+    "est_pla_g": 15.4,
+    "watertight_manifold": true
+  }
+]

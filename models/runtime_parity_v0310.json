@@ -1,0 +1,214 @@
+[
+  {
+    "file": "xgoduck_scoot_dock.onnx",
+    "path": "D:\\embodied_robot\\xgo-duck-rubost-control\\delivery\\20261218_xgoduck_autodock\\xgoduck_scoot_dock.onnx",
+    "sha256": "5ab85715ec99e73581b59c9dea4921b6ce77e9484f45ca500e65a860087a487a",
+    "bytes": 793825,
+    "checks": {
+      "use_model_home_False": {
+        "load_msg": "xgoduck_scoot_dock.onnx in=61 out=14 threads=1",
+        "cpu_ms_per_step": 0.0938,
+        "home_deg": [
+          0.0,
+          -5.0,
+          -22.0,
+          -2.0,
+          20.0,
+          20.0,
+          20.0,
+          0.0,
+          0.0,
+          0.0,
+          5.0,
+          22.0,
+          2.0,
+          -20.0
+        ],
+        "cmd_outputs": {
+          "back_-0.05": {
+            "act_min": -0.447,
+            "act_max": 0.425,
+            "deg_min": -36.4,
+            "deg_max": 34.1
+          },
+          "zero_rest": {
+            "act_min": -0.409,
+            "act_max": 0.379,
+            "deg_min": -39.9,
+            "deg_max": 38.6
+          },
+          "fwd_+0.05": {
+            "act_min": -0.472,
+            "act_max": 0.432,
+            "deg_min": -47.0,
+            "deg_max": 44.8
+          },
+          "turn_wz+0.2": {
+            "act_min": -0.402,
+            "act_max": 0.404,
+            "deg_min": -41.4,
+            "deg_max": 31.5
+          }
+        },
+        "meta_joint_names": "left_hip_yaw,left_hip_roll,left_hip_pitch,left_knee,left_ankle,neck_pitch,head_pitch,head_yaw,head_roll,right_hip_yaw,right_hip_roll,right_hip_pitch,right_knee,right_ankle",
+        "meta_obs_names": "base_ang_vel,projected_gravity,joint_pos,joint_vel,actions,command,head_command,body_command",
+        "meta_action_scale": "1.0"
+      },
+      "use_model_home_True": {
+        "load_msg": "xgoduck_scoot_dock.onnx in=61 out=14 threads=1",
+        "cpu_ms_per_step": 0.0889,
+        "home_deg": [
+          0.0,
+          -4.98,
+          -22.0,
+          -0.29,
+          22.0,
+          20.0,
+          20.0,
+          0.0,
+          0.0,
+          0.0,
+          4.98,
+          22.0,
+          0.29,
+          -22.0
+        ],
+        "cmd_outputs": {
+          "back_-0.05": {
+            "act_min": -0.447,
+            "act_max": 0.426,
+            "deg_min": -37.1,
+            "deg_max": 33.8
+          },
+          "zero_rest": {
+            "act_min": -0.409,
+            "act_max": 0.378,
+            "deg_min": -41.9,
+            "deg_max": 40.6
+          },
+          "fwd_+0.05": {
+            "act_min": -0.472,
+            "act_max": 0.435,
+            "deg_min": -49.0,
+            "deg_max": 46.9
+          },
+          "turn_wz+0.2": {
+            "act_min": -0.402,
+            "act_max": 0.408,
+            "deg_min": -43.6,
+            "deg_max": 33.5
+          }
+        },
+        "meta_joint_names": "left_hip_yaw,left_hip_roll,left_hip_pitch,left_knee,left_ankle,neck_pitch,head_pitch,head_yaw,head_roll,right_hip_yaw,right_hip_roll,right_hip_pitch,right_knee,right_ankle",
+        "meta_obs_names": "base_ang_vel,projected_gravity,joint_pos,joint_vel,actions,command,head_command,body_command",
+        "meta_action_scale": "1.0"
+      }
+    }
+  },
+  {
+    "file": "xgoduck_scoot_undock.onnx",
+    "path": "D:\\embodied_robot\\xgo-duck-rubost-control\\delivery\\20261218_xgoduck_autodock\\xgoduck_scoot_undock.onnx",
+    "sha256": "f91ca23000378066711a854e90e900cc8842d27b713cade72becc3f75edc563a",
+    "bytes": 793827,
+    "checks": {
+      "use_model_home_False": {
+        "load_msg": "xgoduck_scoot_undock.onnx in=61 out=14 threads=1",
+        "cpu_ms_per_step": 0.0975,
+        "home_deg": [
+          0.0,
+          -5.0,
+          -22.0,
+          -2.0,
+          20.0,
+          20.0,
+          20.0,
+          0.0,
+          0.0,
+          0.0,
+          5.0,
+          22.0,
+          2.0,
+          -20.0
+        ],
+        "cmd_outputs": {
+          "back_-0.05": {
+            "act_min": -0.448,
+            "act_max": 0.401,
+            "deg_min": -37.9,
+            "deg_max": 24.5
+          },
+          "zero_rest": {
+            "act_min": -0.516,
+            "act_max": 0.482,
+            "deg_min": -44.9,
+            "deg_max": 27.6
+          },
+          "fwd_+0.05": {
+            "act_min": -0.756,
+            "act_max": 0.55,
+            "deg_min": -63.3,
+            "deg_max": 31.5
+          },
+          "turn_wz+0.2": {
+            "act_min": -0.395,
+            "act_max": 0.362,
+            "deg_min": -34.1,
+            "deg_max": 26.2
+          }
+        },
+        "meta_joint_names": "left_hip_yaw,left_hip_roll,left_hip_pitch,left_knee,left_ankle,neck_pitch,head_pitch,head_yaw,head_roll,right_hip_yaw,right_hip_roll,right_hip_pitch,right_knee,right_ankle",
+        "meta_obs_names": "base_ang_vel,projected_gravity,joint_pos,joint_vel,actions,command,head_command,body_command",
+        "meta_action_scale": "1.0"
+      },
+      "use_model_home_True": {
+        "load_msg": "xgoduck_scoot_undock.onnx in=61 out=14 threads=1",
+        "cpu_ms_per_step": 0.0721,
+        "home_deg": [
+          0.0,
+          -4.98,
+          -22.0,
+          -0.29,
+          22.0,
+          20.0,
+          20.0,
+          0.0,
+          0.0,
+          0.0,
+          4.98,
+          22.0,
+          0.29,
+          -22.0
+        ],
+        "cmd_outputs": {
+          "back_-0.05": {
+            "act_min": -0.449,
+            "act_max": 0.402,
+            "deg_min": -38.0,
+            "deg_max": 24.5
+          },
+          "zero_rest": {
+            "act_min": -0.518,
+            "act_max": 0.483,
+            "deg_min": -47.0,
+            "deg_max": 27.7
+          },
+          "fwd_+0.05": {
+            "act_min": -0.76,
+            "act_max": 0.55,
+            "deg_min": -65.5,
+            "deg_max": 31.5
+          },
+          "turn_wz+0.2": {
+            "act_min": -0.395,
+            "act_max": 0.363,
+            "deg_min": -36.3,
+            "deg_max": 26.0
+          }
+        },
+        "meta_joint_names": "left_hip_yaw,left_hip_roll,left_hip_pitch,left_knee,left_ankle,neck_pitch,head_pitch,head_yaw,head_roll,right_hip_yaw,right_hip_roll,right_hip_pitch,right_knee,right_ankle",
+        "meta_obs_names": "base_ang_vel,projected_gravity,joint_pos,joint_vel,actions,command,head_command,body_command",
+        "meta_action_scale": "1.0"
+      }
+    }
+  }
+]

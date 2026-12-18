@@ -1,0 +1,66 @@
+{
+  "summary": {
+    "dock_policy": "xgoduck_scoot_dock_v1_iter1400.onnx",
+    "undock_policy": "xgoduck_scoot_undock_v1_iter1800.onnx",
+    "dock_sha256": "5ab85715ec99",
+    "undock_sha256": "f91ca2300037",
+    "trials": 1,
+    "seat_mu": 0.45,
+    "mag_N": 4.0,
+    "vin": 7.6,
+    "dock_port_z_mm": 51.7,
+    "dock_hood_z0_mm": 78.5,
+    "docked": 1,
+    "rest_clean": 1,
+    "released": 1,
+    "out_ok": 1,
+    "stood": 1,
+    "walked": 1,
+    "full_cycle_ok": 1,
+    "median_con_s": 1.22,
+    "median_release_s": 0.0,
+    "max_release_s": 0.0,
+    "median_out_s": 2.6,
+    "max_undock_yaw_deg": 10.3,
+    "min_rest_hip_margin_deg": 13.2
+  },
+  "results": [
+    {
+      "trial": 0,
+      "start": [
+        420.0,
+        10.0,
+        178.0
+      ],
+      "sat": [
+        148.7,
+        13.4,
+        10.9,
+        88.7
+      ],
+      "docked": true,
+      "con_s": 1.22,
+      "dock_err_mm": [
+        -1.9,
+        14.1,
+        -0.7
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 9.6,
+      "rest_hip_margin_deg": 13.2,
+      "released": true,
+      "release_s": 0.0,
+      "out_mm": 70.1,
+      "out_ok": true,
+      "out_s": 2.6,
+      "undock_max_yaw_deg": 10.3,
+      "undock_max_tilt_deg": 27.1,
+      "stood_z_mm": 135.3,
+      "stood": true,
+      "walk_mm": 556.2,
+      "walked": true,
+      "full_cycle_ok": true
+    }
+  ],
+  "elapsed_s": 74.2
+}

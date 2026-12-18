@@ -1,0 +1,1110 @@
+{
+  "summary": {
+    "dock_policy": "xgoduck_scoot_undock_v1_iter1800.onnx",
+    "undock_policy": "xgoduck_scoot_undock_v1_iter1800.onnx",
+    "dock_sha256": "f91ca2300037",
+    "undock_sha256": "f91ca2300037",
+    "trials": 30,
+    "seat_mu": 0.45,
+    "mag_N": 4.0,
+    "vin": 7.6,
+    "dock_port_z_mm": 49.6,
+    "dock_hood_z0_mm": 81.1,
+    "docked": 14,
+    "rest_clean": 14,
+    "released": 14,
+    "out_ok": 14,
+    "stood": 14,
+    "walked": 14,
+    "full_cycle_ok": 14,
+    "median_con_s": 1.46,
+    "median_release_s": 0.12,
+    "max_release_s": 0.12,
+    "median_out_s": 1.54,
+    "max_undock_yaw_deg": 4.5,
+    "min_rest_hip_margin_deg": 14.0
+  },
+  "results": [
+    {
+      "trial": 0,
+      "start": [
+        425.9,
+        22.2,
+        177.2
+      ],
+      "sat": [
+        168.4,
+        28.7,
+        15.0,
+        88.6
+      ],
+      "docked": false,
+      "con_s": 2.68,
+      "dock_err_mm": [
+        -2.7,
+        -24.1,
+        -0.8
+      ],
+      "rest_drops": 100,
+      "dock_hip_margin_deg": 11.3,
+      "rest_hip_margin_deg": 14.8,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.1,
+      "out_ok": true,
+      "out_s": 1.24,
+      "undock_max_yaw_deg": 4.5,
+      "undock_max_tilt_deg": 28.1,
+      "stood_z_mm": 135.9,
+      "stood": true,
+      "walk_mm": 609.3,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 1,
+      "start": [
+        422.3,
+        -26.0,
+        189.6
+      ],
+      "sat": [
+        146.2,
+        6.5,
+        12.7,
+        88.9
+      ],
+      "docked": true,
+      "con_s": 1.68,
+      "dock_err_mm": [
+        -1.9,
+        -11.1,
+        -0.9
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 9.4,
+      "rest_hip_margin_deg": 14.0,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 71.2,
+      "out_ok": true,
+      "out_s": 1.42,
+      "undock_max_yaw_deg": 2.5,
+      "undock_max_tilt_deg": 30.9,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 636.5,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 2,
+      "start": [
+        441.1,
+        16.8,
+        170.3
+      ],
+      "sat": [
+        133.2,
+        42.6,
+        12.9,
+        88.6
+      ],
+      "docked": true,
+      "con_s": 1.62,
+      "dock_err_mm": [
+        -2.1,
+        1.9,
+        -1.2
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 9.9,
+      "rest_hip_margin_deg": 15.1,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.2,
+      "out_ok": true,
+      "out_s": 1.68,
+      "undock_max_yaw_deg": 2.8,
+      "undock_max_tilt_deg": 29.2,
+      "stood_z_mm": 135.7,
+      "stood": true,
+      "walk_mm": 612.9,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 3,
+      "start": [
+        444.9,
+        16.2,
+        187.5
+      ],
+      "sat": [
+        136.7,
+        -8.2,
+        14.9,
+        88.7
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -379.4,
+        -9.8,
+        -0.4
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.8,
+      "rest_hip_margin_deg": 13.2,
+      "released": false,
+      "release_s": null,
+      "out_mm": 56.0,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 15.6,
+      "undock_max_tilt_deg": 22.3,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 588.3,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 4,
+      "start": [
+        420.8,
+        1.8,
+        184.2
+      ],
+      "sat": [
+        172.6,
+        1.2,
+        15.9,
+        88.5
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -330.9,
+        -17.9,
+        -0.4
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.4,
+      "rest_hip_margin_deg": 11.6,
+      "released": false,
+      "release_s": null,
+      "out_mm": 71.1,
+      "out_ok": true,
+      "out_s": null,
+      "undock_max_yaw_deg": 20.4,
+      "undock_max_tilt_deg": 24.6,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 598.1,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 5,
+      "start": [
+        442.3,
+        36.8,
+        170.7
+      ],
+      "sat": [
+        124.8,
+        5.6,
+        -1.7,
+        88.7
+      ],
+      "docked": true,
+      "con_s": 1.0,
+      "dock_err_mm": [
+        -2.0,
+        -14.8,
+        -1.4
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.2,
+      "rest_hip_margin_deg": 15.4,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 71.5,
+      "out_ok": true,
+      "out_s": 1.46,
+      "undock_max_yaw_deg": 2.7,
+      "undock_max_tilt_deg": 25.7,
+      "stood_z_mm": 135.6,
+      "stood": true,
+      "walk_mm": 580.3,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 6,
+      "start": [
+        443.7,
+        -10.1,
+        187.3
+      ],
+      "sat": [
+        151.3,
+        -25.3,
+        13.2,
+        88.5
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -351.5,
+        -15.4,
+        -0.5
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 8.3,
+      "rest_hip_margin_deg": 14.1,
+      "released": false,
+      "release_s": null,
+      "out_mm": 55.8,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 15.8,
+      "undock_max_tilt_deg": 22.9,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 583.3,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 7,
+      "start": [
+        427.6,
+        -37.2,
+        180.0
+      ],
+      "sat": [
+        128.0,
+        5.9,
+        10.8,
+        88.8
+      ],
+      "docked": true,
+      "con_s": 1.24,
+      "dock_err_mm": [
+        -2.0,
+        -11.9,
+        -1.0
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 8.5,
+      "rest_hip_margin_deg": 14.6,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.8,
+      "out_ok": true,
+      "out_s": 1.36,
+      "undock_max_yaw_deg": 4.3,
+      "undock_max_tilt_deg": 30.8,
+      "stood_z_mm": 135.6,
+      "stood": true,
+      "walk_mm": 603.0,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 8,
+      "start": [
+        412.7,
+        -0.4,
+        177.8
+      ],
+      "sat": [
+        120.9,
+        7.7,
+        11.2,
+        88.6
+      ],
+      "docked": true,
+      "con_s": 1.46,
+      "dock_err_mm": [
+        -1.5,
+        -22.9,
+        -1.2
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.6,
+      "rest_hip_margin_deg": 15.0,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.9,
+      "out_ok": true,
+      "out_s": 0.88,
+      "undock_max_yaw_deg": 4.3,
+      "undock_max_tilt_deg": 31.2,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 570.5,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 9,
+      "start": [
+        433.7,
+        -23.8,
+        182.9
+      ],
+      "sat": [
+        132.8,
+        -19.5,
+        10.6,
+        88.6
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -367.1,
+        0.4,
+        -0.6
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 9.1,
+      "rest_hip_margin_deg": 13.9,
+      "released": false,
+      "release_s": null,
+      "out_mm": 45.0,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 14.2,
+      "undock_max_tilt_deg": 22.5,
+      "stood_z_mm": 135.9,
+      "stood": true,
+      "walk_mm": 568.5,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 10,
+      "start": [
+        430.2,
+        -30.1,
+        175.1
+      ],
+      "sat": [
+        133.6,
+        8.1,
+        12.6,
+        88.5
+      ],
+      "docked": true,
+      "con_s": 1.6,
+      "dock_err_mm": [
+        -2.0,
+        -23.2,
+        -1.0
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 11.1,
+      "rest_hip_margin_deg": 15.0,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.5,
+      "out_ok": true,
+      "out_s": 1.12,
+      "undock_max_yaw_deg": 4.5,
+      "undock_max_tilt_deg": 25.7,
+      "stood_z_mm": 135.9,
+      "stood": true,
+      "walk_mm": 602.0,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 11,
+      "start": [
+        447.2,
+        39.4,
+        169.8
+      ],
+      "sat": [
+        156.4,
+        40.2,
+        13.3,
+        88.3
+      ],
+      "docked": true,
+      "con_s": 1.88,
+      "dock_err_mm": [
+        -2.0,
+        -4.7,
+        -1.1
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.4,
+      "rest_hip_margin_deg": 14.7,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.9,
+      "out_ok": true,
+      "out_s": 2.08,
+      "undock_max_yaw_deg": 2.8,
+      "undock_max_tilt_deg": 27.1,
+      "stood_z_mm": 136.0,
+      "stood": true,
+      "walk_mm": 591.1,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 12,
+      "start": [
+        437.9,
+        -11.3,
+        173.6
+      ],
+      "sat": [
+        131.0,
+        14.9,
+        12.1,
+        88.7
+      ],
+      "docked": true,
+      "con_s": 1.5,
+      "dock_err_mm": [
+        -2.0,
+        -19.3,
+        -1.1
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.1,
+      "rest_hip_margin_deg": 15.3,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 71.2,
+      "out_ok": true,
+      "out_s": 1.6,
+      "undock_max_yaw_deg": 3.8,
+      "undock_max_tilt_deg": 28.9,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 593.9,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 13,
+      "start": [
+        422.3,
+        15.4,
+        172.4
+      ],
+      "sat": [
+        114.9,
+        9.8,
+        13.1,
+        88.7
+      ],
+      "docked": true,
+      "con_s": 1.12,
+      "dock_err_mm": [
+        -2.0,
+        -21.5,
+        -1.3
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 8.9,
+      "rest_hip_margin_deg": 16.0,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.4,
+      "out_ok": true,
+      "out_s": 1.78,
+      "undock_max_yaw_deg": 2.4,
+      "undock_max_tilt_deg": 24.6,
+      "stood_z_mm": 136.0,
+      "stood": true,
+      "walk_mm": 578.3,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 14,
+      "start": [
+        457.1,
+        -23.2,
+        178.0
+      ],
+      "sat": [
+        152.2,
+        10.2,
+        9.9,
+        88.4
+      ],
+      "docked": true,
+      "con_s": 2.0,
+      "dock_err_mm": [
+        -2.0,
+        -22.5,
+        -1.0
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.8,
+      "rest_hip_margin_deg": 14.7,
+      "released": true,
+      "release_s": 0.1,
+      "out_mm": 70.4,
+      "out_ok": true,
+      "out_s": 1.64,
+      "undock_max_yaw_deg": 3.5,
+      "undock_max_tilt_deg": 25.1,
+      "stood_z_mm": 136.0,
+      "stood": true,
+      "walk_mm": 565.8,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 15,
+      "start": [
+        417.5,
+        -38.9,
+        180.4
+      ],
+      "sat": [
+        125.7,
+        -10.3,
+        9.8,
+        88.7
+      ],
+      "docked": false,
+      "con_s": 1.42,
+      "dock_err_mm": [
+        -1.9,
+        -24.9,
+        -1.1
+      ],
+      "rest_drops": 75,
+      "dock_hip_margin_deg": 9.8,
+      "rest_hip_margin_deg": 14.7,
+      "released": true,
+      "release_s": 0.1,
+      "out_mm": 70.2,
+      "out_ok": true,
+      "out_s": 1.3,
+      "undock_max_yaw_deg": 4.2,
+      "undock_max_tilt_deg": 28.7,
+      "stood_z_mm": 135.7,
+      "stood": true,
+      "walk_mm": 579.1,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 16,
+      "start": [
+        444.9,
+        38.0,
+        173.9
+      ],
+      "sat": [
+        133.0,
+        -2.5,
+        0.9,
+        88.6
+      ],
+      "docked": true,
+      "con_s": 1.12,
+      "dock_err_mm": [
+        -2.0,
+        -21.9,
+        -1.0
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 11.1,
+      "rest_hip_margin_deg": 14.5,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.9,
+      "out_ok": true,
+      "out_s": 1.62,
+      "undock_max_yaw_deg": 3.9,
+      "undock_max_tilt_deg": 31.1,
+      "stood_z_mm": 135.9,
+      "stood": true,
+      "walk_mm": 580.8,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 17,
+      "start": [
+        449.2,
+        17.9,
+        186.9
+      ],
+      "sat": [
+        131.3,
+        21.0,
+        12.3,
+        88.6
+      ],
+      "docked": true,
+      "con_s": 1.46,
+      "dock_err_mm": [
+        -2.0,
+        -14.5,
+        -1.2
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.0,
+      "rest_hip_margin_deg": 15.6,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 69.4,
+      "out_ok": true,
+      "out_s": 1.46,
+      "undock_max_yaw_deg": 3.1,
+      "undock_max_tilt_deg": 28.6,
+      "stood_z_mm": 136.0,
+      "stood": true,
+      "walk_mm": 616.5,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 18,
+      "start": [
+        430.4,
+        16.6,
+        176.7
+      ],
+      "sat": [
+        133.9,
+        3.6,
+        11.9,
+        88.6
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -369.0,
+        -8.0,
+        -0.6
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.5,
+      "rest_hip_margin_deg": 14.0,
+      "released": false,
+      "release_s": null,
+      "out_mm": 65.3,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 17.1,
+      "undock_max_tilt_deg": 22.7,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 576.8,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 19,
+      "start": [
+        383.8,
+        25.5,
+        182.7
+      ],
+      "sat": [
+        131.9,
+        -12.2,
+        -2.2,
+        88.9
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -361.4,
+        -3.7,
+        -0.0
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 8.3,
+      "rest_hip_margin_deg": 14.4,
+      "released": false,
+      "release_s": null,
+      "out_mm": 66.3,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 22.8,
+      "undock_max_tilt_deg": 27.5,
+      "stood_z_mm": 135.5,
+      "stood": true,
+      "walk_mm": 603.3,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 20,
+      "start": [
+        384.4,
+        -14.5,
+        184.6
+      ],
+      "sat": [
+        119.8,
+        -53.0,
+        1.4,
+        89.0
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -385.3,
+        -14.7,
+        -0.2
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 9.6,
+      "rest_hip_margin_deg": 12.2,
+      "released": false,
+      "release_s": null,
+      "out_mm": 68.9,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 21.9,
+      "undock_max_tilt_deg": 25.0,
+      "stood_z_mm": 135.7,
+      "stood": true,
+      "walk_mm": 616.9,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 21,
+      "start": [
+        389.6,
+        -5.1,
+        186.6
+      ],
+      "sat": [
+        161.1,
+        -24.9,
+        11.6,
+        88.3
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -348.5,
+        -12.5,
+        -0.7
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.6,
+      "rest_hip_margin_deg": 15.1,
+      "released": false,
+      "release_s": null,
+      "out_mm": 62.3,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 24.1,
+      "undock_max_tilt_deg": 23.6,
+      "stood_z_mm": 135.7,
+      "stood": true,
+      "walk_mm": 545.5,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 22,
+      "start": [
+        436.2,
+        -10.0,
+        171.8
+      ],
+      "sat": [
+        132.9,
+        8.0,
+        12.6,
+        88.7
+      ],
+      "docked": true,
+      "con_s": 1.44,
+      "dock_err_mm": [
+        -2.0,
+        -16.8,
+        -0.7
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 7.7,
+      "rest_hip_margin_deg": 15.3,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 71.2,
+      "out_ok": true,
+      "out_s": 1.48,
+      "undock_max_yaw_deg": 3.6,
+      "undock_max_tilt_deg": 23.6,
+      "stood_z_mm": 135.7,
+      "stood": true,
+      "walk_mm": 608.8,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 23,
+      "start": [
+        383.5,
+        29.9,
+        175.4
+      ],
+      "sat": [
+        132.0,
+        17.1,
+        -0.7,
+        88.6
+      ],
+      "docked": true,
+      "con_s": 1.42,
+      "dock_err_mm": [
+        -2.0,
+        -19.0,
+        -1.2
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.4,
+      "rest_hip_margin_deg": 14.8,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 70.9,
+      "out_ok": true,
+      "out_s": 1.7,
+      "undock_max_yaw_deg": 2.8,
+      "undock_max_tilt_deg": 27.8,
+      "stood_z_mm": 135.7,
+      "stood": true,
+      "walk_mm": 596.0,
+      "walked": true,
+      "full_cycle_ok": true
+    },
+    {
+      "trial": 24,
+      "start": [
+        436.0,
+        -14.7,
+        187.8
+      ],
+      "sat": [
+        130.5,
+        -31.4,
+        13.5,
+        89.0
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -349.2,
+        -14.0,
+        -0.0
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 9.4,
+      "rest_hip_margin_deg": 13.8,
+      "released": false,
+      "release_s": null,
+      "out_mm": 59.5,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 18.1,
+      "undock_max_tilt_deg": 26.3,
+      "stood_z_mm": 135.6,
+      "stood": true,
+      "walk_mm": 606.3,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 25,
+      "start": [
+        413.6,
+        -12.8,
+        184.9
+      ],
+      "sat": [
+        132.3,
+        6.2,
+        13.7,
+        88.7
+      ],
+      "docked": false,
+      "con_s": 1.66,
+      "dock_err_mm": [
+        0.2,
+        -24.4,
+        -1.0
+      ],
+      "rest_drops": 100,
+      "dock_hip_margin_deg": 10.4,
+      "rest_hip_margin_deg": 14.9,
+      "released": true,
+      "release_s": 0.12,
+      "out_mm": 71.8,
+      "out_ok": true,
+      "out_s": 1.72,
+      "undock_max_yaw_deg": 4.3,
+      "undock_max_tilt_deg": 27.8,
+      "stood_z_mm": 135.8,
+      "stood": true,
+      "walk_mm": 606.8,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 26,
+      "start": [
+        409.5,
+        20.1,
+        180.4
+      ],
+      "sat": [
+        149.9,
+        5.1,
+        15.7,
+        88.6
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -351.2,
+        -16.4,
+        -0.7
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.2,
+      "rest_hip_margin_deg": 15.2,
+      "released": false,
+      "release_s": null,
+      "out_mm": 63.1,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 16.7,
+      "undock_max_tilt_deg": 22.9,
+      "stood_z_mm": 135.9,
+      "stood": true,
+      "walk_mm": 562.9,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 27,
+      "start": [
+        392.3,
+        9.0,
+        189.9
+      ],
+      "sat": [
+        112.8,
+        -24.0,
+        -3.8,
+        89.0
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -389.6,
+        -4.5,
+        -0.5
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.1,
+      "rest_hip_margin_deg": 14.6,
+      "released": false,
+      "release_s": null,
+      "out_mm": 59.3,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 14.7,
+      "undock_max_tilt_deg": 22.7,
+      "stood_z_mm": 135.7,
+      "stood": true,
+      "walk_mm": 576.2,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 28,
+      "start": [
+        388.5,
+        2.4,
+        173.9
+      ],
+      "sat": [
+        165.2,
+        11.6,
+        13.7,
+        88.4
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -339.6,
+        -13.4,
+        -0.5
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 10.6,
+      "rest_hip_margin_deg": 14.8,
+      "released": false,
+      "release_s": null,
+      "out_mm": 63.7,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 17.5,
+      "undock_max_tilt_deg": 22.1,
+      "stood_z_mm": 136.0,
+      "stood": true,
+      "walk_mm": 556.0,
+      "walked": true,
+      "full_cycle_ok": false
+    },
+    {
+      "trial": 29,
+      "start": [
+        390.0,
+        -28.7,
+        178.7
+      ],
+      "sat": [
+        146.4,
+        -15.0,
+        15.2,
+        88.5
+      ],
+      "docked": false,
+      "con_s": null,
+      "dock_err_mm": [
+        -362.4,
+        -13.2,
+        -0.3
+      ],
+      "rest_drops": 0,
+      "dock_hip_margin_deg": 9.5,
+      "rest_hip_margin_deg": 14.7,
+      "released": false,
+      "release_s": null,
+      "out_mm": 61.9,
+      "out_ok": false,
+      "out_s": null,
+      "undock_max_yaw_deg": 15.9,
+      "undock_max_tilt_deg": 24.7,
+      "stood_z_mm": 136.0,
+      "stood": true,
+      "walk_mm": 602.3,
+      "walked": true,
+      "full_cycle_ok": false
+    }
+  ],
+  "elapsed_s": 125.5
+}
