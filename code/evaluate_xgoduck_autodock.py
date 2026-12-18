@@ -55,18 +55,22 @@ from mjlab_microduck.tasks.xgoduck_butt_walk_env_cfg import (
     make_xgoduck_butt_walk_env_cfg,
 )
 
-# Dock geometry anchored in XGO Duck trunk_base frame (exact CAD V5 enclosure).
-PORT_B = microduck_mdp.XGODUCK_UNDOCK_PORT_B  # (-0.063, 0.0, -0.012) m
+# Dock geometry anchored in XGO Duck trunk_base frame (exact CAD V5 enclosure + v1.2 Part 2 clip).
+PORT_B = microduck_mdp.XGODUCK_UNDOCK_PORT_B  # (-0.063, 0.0, -0.012) m (legacy V5 face)
+PORT_B_CLIP = (-0.06802, 0.0, -0.012)         # exact outer dock-facing surface of v1.2 Part 2 clip (m)
 TOP_B = microduck_mdp.XGODUCK_UNDOCK_TOP_B    # (-0.038, 0.0, +0.0177) m
 
 # Magnetic dock latch geometry in world frame: dock faces +X at x=0, y=0.
-# When duck sits at x≈+0.063 m, yaw=0 (facing +X, back toward dock), PORT_B sits at (0, 0, z_port_dock).
 DOCK_PORT_WORLD_X = 0.0
 DOCK_PORT_WORLD_Y = 0.0
-DOCK_PORT_WORLD_Z = 0.0775  # 89.3 mm trunk_z - 12 mm port_z ≈ 77.3 mm
+DOCK_PORT_WORLD_Z = 0.0775  # legacy fallback
+DOCK_CAD_Z_BED = 0.0520     # v1.2 fixed CAD mating center above floor Z=0 (2.0 mm apron + 50.0 mm clip center)
 LATCH_DX_MM = 4.0           # axial capture/connected threshold (mm)
-LATCH_DY_MM = 22.0          # lateral hood funnel tolerance (mm; MicroDock v2 floating hood +-18..25 mm)
-LATCH_DZ_MM = 14.0          # vertical hood float tolerance (mm)
+LATCH_DY_MM = 22.0          # legacy floating-hood tolerance (mm)
+LATCH_DZ_MM = 14.0          # legacy floating-hood tolerance (mm)
+ELEC_DX_MM = 3.5            # rigid-dock v1.2 Pogo-Pin compression contact threshold (mm)
+ELEC_DY_MM = 12.0           # rigid-dock v1.2 41 mm wide copper strip safe contact zone (+-12 mm)
+ELEC_DZ_MM = 3.5            # rigid-dock v1.2 8 mm tall copper strip vertical contact zone (+-3.5 mm)
 
 BATTERY_CMDS = [
     (-0.08, 0.0),
@@ -80,6 +84,83 @@ BATTERY_CMDS = [
 ]
 
 
+def _add_rigid_dock_v12_to_spec(spec: mujoco.MjSpec, seat_mu: float, dock_z_bed: float = DOCK_CAD_Z_BED):
+    """Attach 1:1 v1.2 static rigid-body charging dock geoms to MuJoCo worldbody.
+
+    Includes: 2.0 mm apron, 15 mm front bevel (2.0 -> 0.4 mm), 15.0 deg slanted mating tower,
+    low 20 mm rear-only flared funnel rails (|Y|=32.5 -> 56.0 mm, clearing Part 2 clip by >10 mm),
+    and rear AprilTag stand. NO virtual floating hood!
+    """
+    wb = spec.worldbody
+    tilt = math.radians(15.0)
+    cos_t, sin_t = math.cos(tilt), math.sin(tilt)
+    tan_t = math.tan(tilt)
+
+    def add_box(name, pos, size, quat=None, mu=0.25, rgba=(0.20, 0.42, 0.72, 1.0)):
+        g = wb.add_geom()
+        g.name = name
+        g.type = mujoco.mjtGeom.mjGEOM_BOX
+        g.pos = list(pos)
+        g.size = list(size)
+        if quat is not None:
+            g.quat = list(quat)
+        g.contype = 3
+        g.conaffinity = 3
+        g.condim = 3
+        g.priority = 1
+        g.friction = [float(mu), 0.005, 0.0001]
+        g.rgba = list(rgba)
+        return g
+
+    # 1. 2.0 mm smooth PLA sliding apron (X in [-30, 130] mm, |Y| <= 68 mm, Z in [0, 2] mm)
+    add_box("dock_apron", (0.050, 0.0, 0.001), (0.080, 0.068, 0.001), mu=seat_mu, rgba=(0.28, 0.50, 0.80, 1.0))
+    # 2. 15 mm front entry ramp bevel (2.0 -> 0.4 mm at X in [130, 145] mm)
+    bev = math.radians(6.09)
+    add_box(
+        "dock_apron_bevel",
+        (0.1375, 0.0, 0.0006),
+        (0.0076, 0.068, 0.0006),
+        quat=(math.cos(bev / 2), 0.0, math.sin(bev / 2), 0.0),
+        mu=seat_mu,
+        rgba=(0.35, 0.56, 0.84, 1.0),
+    )
+    # 3. 15.0 deg slanted mating tower: front (+X) face passes through (0, 0, dock_z_bed) tilted -15 deg about +Y
+    z_mid = 0.042
+    x_face_mid = -(z_mid - dock_z_bed) * tan_t
+    half_x = 0.015
+    pos_tower = (x_face_mid - half_x * cos_t, 0.0, z_mid - half_x * sin_t)
+    add_box(
+        "dock_tower_main",
+        pos_tower,
+        (half_x, 0.041, 0.042),
+        quat=(math.cos(-tilt / 2), 0.0, math.sin(-tilt / 2), 0.0),
+        mu=0.25,
+        rgba=(0.18, 0.36, 0.65, 1.0),
+    )
+    # 4. LOW 20 mm straight rear funnel rails (X in [0, 24] mm, |Y| in [33.0, 41.0] mm, Z in [2, 22] mm)
+    #    Captures the seated V5 lower edge (X=20..28 mm, |Y|=29.9 mm) inside |Y|=33.0 mm (+-3.1 mm play)
+    for sgn, tag in ((+1.0, "L"), (-1.0, "R")):
+        add_box(f"dock_rail_straight_{tag}", (0.012, sgn * 0.037, 0.012), (0.012, 0.004, 0.010), mu=0.22)
+    # 5. LOW 20 mm flared entry rails (X in [24, 48] mm, inner face |Y|=33.0 -> 56.0 mm, Z in [2, 22] mm)
+    dx_r, dy_r = 0.024, 0.023
+    hlen = 0.5 * math.hypot(dx_r, dy_r)
+    hthick = 0.004
+    gam = math.atan2(dy_r, dx_r)
+    nx_u, ny_u = -dy_r / (2.0 * hlen), dx_r / (2.0 * hlen)
+    for sgn, tag in ((+1.0, "L"), (-1.0, "R")):
+        cx = 0.036 + hthick * nx_u
+        cy = sgn * (0.0445 + hthick * ny_u)
+        add_box(
+            f"dock_rail_flare_{tag}",
+            (cx, cy, 0.012),
+            (hlen, hthick, 0.010),
+            quat=(math.cos(sgn * gam / 2), 0.0, 0.0, math.sin(sgn * gam / 2)),
+            mu=0.22,
+        )
+    # 6. Rear AprilTag stand (X = -20.75 mm, |Y| <= 40 mm, Z in [72, 200] mm)
+    add_box("dock_tag_stand", (-0.02075, 0.0, 0.136), (0.0025, 0.040, 0.064), mu=0.25, rgba=(0.85, 0.87, 0.90, 1.0))
+
+
 def _make_eval_env(
     num_envs: int,
     seat_mu: float,
@@ -89,28 +170,52 @@ def _make_eval_env(
     seed: int = 100,
     delay_range: tuple[int, int] = (0, 6),
     realistic_dr: bool = True,
+    rigid_dock: bool = False,
+    dock_z_bed: float = DOCK_CAD_Z_BED,
 ) -> ManagerBasedRlEnv:
-    """Create evaluation env on XGO Duck + exact V5 rear enclosure.
-
-    When realistic_dr=True (default), preserves realistic IMU/encoder observation noise,
-    per-env encoder bias, joint friction DR, trunk mass/inertia DR, and 7.4-8.0 V battery sag.
-    """
+    """Create evaluation env on XGO Duck + exact V5 rear enclosure (and optional 1:1 v1.2 rigid dock)."""
     os.environ["XGODUCK_BW_UNDOCK"] = "0"
     os.environ["XGODUCK_BW_V5_SHELL"] = "1"
     cfg = make_xgoduck_butt_walk_env_cfg(play=not realistic_dr)
     cfg.scene.num_envs = int(num_envs)
+    if rigid_dock:
+        # In MuJoCo Warp, each parallel world is isolated; env_spacing=0 places every world's
+        # env_origin at (0,0,0) so static worldbody dock geoms sit identically in all N worlds.
+        cfg.scene.env_spacing = 0.0
+        cfg.scene.spec_fn = lambda sp: _add_rigid_dock_v12_to_spec(sp, seat_mu=seat_mu, dock_z_bed=dock_z_bed)
     cfg.episode_length_s = 120.0
     cfg.terminations = {}  # never auto-reset mid-trial during closed-loop evaluation
     cfg.curriculum = {}    # no training curricula during evaluation
 
-    # Rebuild robot with optional visual V5 mesh for video rendering.
+    # Rebuild robot with optional visual V5 mesh and real 12 g Part 2 clip box when rigid_dock=True.
     robot_cfg = deepcopy(XGODUCK_SITSTAND_ROBOT_CFG)
     robot_cfg.collisions = (deepcopy(XGODUCK_GETUP_COLLISION),)
     v5_enclosure.patch_robot_cfg_with_v5_enclosure(
         robot_cfg,
         ROOT,
         add_visual=add_visual,
+        extra_rear_mass_kg=0.012 if rigid_dock else 0.0,
     )
+    if rigid_dock:
+        base_spec_fn = robot_cfg.spec_fn
+        def _spec_with_clip():
+            sp = base_spec_fn()
+            trunk = sp.body("trunk_base")
+            g = trunk.add_geom()
+            g.name = "trunk_v5_clip_collision"
+            g.type = mujoco.mjtGeom.mjGEOM_BOX
+            # Exact v1.2 Part 2 rear boss: X_v5 in [-68.02, -60.52], |Y|<=32.75, Z_v5 in [-31.5, +5.5] mm
+            g.pos = [-0.06427, 0.0, -0.0130]
+            g.size = [0.00375, 0.03275, 0.0185]
+            g.group = 3
+            g.contype = 3
+            g.conaffinity = 2
+            g.condim = 3
+            g.priority = 1
+            g.friction = [0.25, 0.005, 0.0001]
+            g.rgba = [0.85, 0.42, 0.12, 0.95]
+            return sp
+        robot_cfg.spec_fn = _spec_with_clip
     seated_col = deepcopy(robot_cfg.collisions[0])
     seated_col.geom_names_expr = tuple(seated_col.geom_names_expr)
     feet_pat = r"^(left|right)_foot_collision$"
@@ -187,7 +292,7 @@ def _set_cmd(env: ManagerBasedRlEnv, vx: torch.Tensor, vy: torch.Tensor, wz: tor
         env.command_manager.get_term("head_pose").command.zero_()
 
 
-def _trunk_metrics(env: ManagerBasedRlEnv):
+def _trunk_metrics(env: ManagerBasedRlEnv, port_b=PORT_B):
     asset = env.scene["robot"]
     origins = env.scene.terrain.env_origins
     pos = asset.data.root_link_pos_w - origins  # (N, 3)
@@ -198,7 +303,7 @@ def _trunk_metrics(env: ManagerBasedRlEnv):
     tilt_deg = torch.rad2deg(torch.acos((-g[:, 2]).clamp(-1.0, 1.0)))
     x_w = quat_apply(quat, torch.tensor((1.0, 0.0, 0.0), device=env.device, dtype=pos.dtype).expand_as(pos))
     yaw_rad = torch.atan2(x_w[:, 1], x_w[:, 0])
-    port = pos + quat_apply(quat, torch.tensor(PORT_B, device=env.device, dtype=pos.dtype).expand_as(pos))
+    port = pos + quat_apply(quat, torch.tensor(port_b, device=env.device, dtype=pos.dtype).expand_as(pos))
     top = pos + quat_apply(quat, torch.tensor(TOP_B, device=env.device, dtype=pos.dtype).expand_as(pos))
     return dict(pos=pos, quat=quat, pitch_deg=pitch_deg, roll_deg=roll_deg, tilt_deg=tilt_deg,
                 yaw_rad=yaw_rad, port=port, top=top)
@@ -350,6 +455,8 @@ def run_closed_loop(
     scoot_alpha_head: float = 0.0,
     fine_align: bool = False,
     funnel_walls: bool = False,
+    rigid_dock: bool = False,
+    dock_z_bed: float = DOCK_CAD_Z_BED,
     max_attempts: int = 1,
     save_video: Path | None = None,
     save_montage: Path | None = None,
@@ -360,6 +467,7 @@ def run_closed_loop(
     dock_actor, dock_meta = policy_bridge.load_actor(dock_path, device="cuda:0")
     undock_actor, undock_meta = policy_bridge.load_actor(undock_path, device="cuda:0")
 
+    port_b_active = PORT_B_CLIP if rigid_dock else PORT_B
     record_video = save_video is not None
     env = _make_eval_env(
         num_envs=num_trials,
@@ -368,6 +476,8 @@ def run_closed_loop(
         add_visual=record_video,
         seed=seed,
         realistic_dr=realistic_dr,
+        rigid_dock=rigid_dock,
+        dock_z_bed=dock_z_bed,
     )
     dev = env.device
     asset = env.scene["robot"]
@@ -446,6 +556,21 @@ def run_closed_loop(
             return asset.data.applied_torque[:, ids].abs().max(dim=-1).values.cpu().numpy()
         return np.zeros(num_trials, dtype=np.float32)
 
+    cos15, sin15 = math.cos(math.radians(15.0)), math.sin(math.radians(15.0))
+
+    def get_metrics():
+        return _trunk_metrics(env, port_b=port_b_active)
+
+    def rigid_port_err_mm(port_w: torch.Tensor, z_bed: float):
+        """Exact (gap_normal_mm, dy_mm, dz_tangent_mm) relative to the 15 deg mating face through (0, 0, z_bed)."""
+        dx = port_w[:, 0]
+        dy = port_w[:, 1]
+        dz = port_w[:, 2] - z_bed
+        gap_mm = (dx * cos15 + dz * sin15) * 1000.0
+        dy_mm = dy * 1000.0
+        dz_face_mm = (-dx * sin15 + dz * cos15) * 1000.0
+        return gap_mm, dy_mm, dz_face_mm
+
     def apply_dock_forces(
         active_mask: torch.Tensor,
         anchor_pos: torch.Tensor,
@@ -455,7 +580,12 @@ def run_closed_loop(
         k_yaw: float = 2.0,
         latched_mode: bool = False,
     ) -> torch.Tensor:
-        """Apply realistic rear magnetic latch + hood ceiling + hood yaw stop in world frame."""
+        """Apply rear magnetic attraction.
+
+        When rigid_dock=True: ZERO virtual floating hood (f_top=0, k_yaw=0), ZERO fake stop wall,
+        ZERO fake funnel force — 100% real MuJoCo rigid-body contact + realistic lateral/vertical
+        overlap-attenuated magnetic attraction onto the 41 x 8 mm steel attraction bar.
+        """
         origins = env.scene.terrain.env_origins
         p = asset.data.body_link_pos_w[:, trunk_bid] - origins
         com = asset.data.body_com_pos_w[:, trunk_bid] - origins
@@ -463,7 +593,27 @@ def run_closed_loop(
         v = asset.data.body_link_lin_vel_w[:, trunk_bid]
         wz = asset.data.body_link_ang_vel_w[:, trunk_bid, 2]
 
-        port = p + quat_apply(q, torch.tensor(PORT_B, device=dev, dtype=p.dtype).expand_as(p))
+        port = p + quat_apply(q, torch.tensor(port_b_active, device=dev, dtype=p.dtype).expand_as(p))
+
+        if rigid_dock:
+            gap_mm, dy_s_mm, dz_s_mm = rigid_port_err_mm(port, dock_z_bed)
+            dy_mm = dy_s_mm.abs()
+            dz_mm = dz_s_mm.abs()
+            # Realistic magnet-to-steel-bar overlap attenuation:
+            # 20 mm duck magnet vs 41 mm steel bar -> 100% pull for |dy|<=10.5 mm, linear decay to 0 at 30.5 mm
+            w_y = ((30.5 - dy_mm) / 20.0).clamp(0.0, 1.0)
+            # 8 mm duck magnet vs 8 mm steel bar -> 100% pull for |dz|<=3.0 mm, linear decay to 0 at 10.0 mm
+            w_z = ((10.0 - dz_mm) / 7.0).clamp(0.0, 1.0)
+            fmax_t = torch.full((num_trials,), float(fmax_N), device=dev, dtype=p.dtype)
+            # Pure magnetic pull perpendicular into the 15 deg face (NO stop wall, NO hood, NO yaw torque!)
+            pull_ax = fmax_t * (1.25 - gap_mm.clamp(min=0.0) / 4.0).clamp(0.0, 1.0) * (gap_mm < 4.0).float() * (gap_mm > -8.0).float()
+            pull_ax = pull_ax * w_y * w_z * active_mask.float()
+            normal_in = torch.tensor((-cos15, 0.0, -sin15), device=dev, dtype=p.dtype).expand_as(p)
+            f_port = normal_in * pull_ax[:, None]
+            torque = torch.cross(port - com, f_port, dim=-1)
+            asset.write_external_wrench_to_sim(forces=f_port[:, None, :], torques=torque[:, None, :], body_ids=[trunk_bid])
+            return gap_mm
+
         top = p + quat_apply(q, torch.tensor(TOP_B, device=dev, dtype=p.dtype).expand_as(p))
         axis = torch.tensor((1.0, 0.0, 0.0), device=dev, dtype=p.dtype).expand_as(p)
 
@@ -472,8 +622,6 @@ def run_closed_loop(
         dy_mm = rel[:, 1].abs() * 1000.0
         dz_mm = rel[:, 2].abs() * 1000.0
         if latched_mode:
-            # Once magnetically latched, pull persists unconditionally until axial gap >= 4 mm
-            # (matches training undock_forces — prevents any artificial dz cutoff cheat).
             in_funnel = active_mask & (gap_mm < 25.0) & (gap_mm > -15.0)
             under = active_mask & (gap_mm < microduck_mdp.UNDOCK_UNDER_MM + microduck_mdp.UNDOCK_LIP_MM) & (gap_mm > -15.0)
         else:
@@ -487,24 +635,20 @@ def run_closed_loop(
         f_top = torch.zeros_like(p)
         f_top[:, 2] = -(3000.0 * pen + 40.0 * v[:, 2].clamp(min=0.0) * (pen > 0).float())
 
-        # Optional v1.1 physical rear centering funnel walls (X in [-2, 36] mm, port clearance 3 -> 26 mm)
+        # Legacy analytical funnel (only used when rigid_dock=False and funnel_walls=True)
         f_funnel = torch.zeros_like(p)
         if funnel_walls and (not latched_mode):
             in_x = active_mask & (gap_mm >= -2.0) & (gap_mm <= 36.0)
             y_clear_mm = 3.0 + (26.0 - 3.0) * (gap_mm / 36.0).clamp(0.0, 1.0)
-            # Only contact inside the funnel mouth (|y| <= 30 mm); outside hits front face / misses
             hit_wall = in_x & (dy_mm > y_clear_mm) & (dy_mm <= 30.0) & (dz_mm <= 20.0)
             if bool(hit_wall.any()):
-                # Wall slope angle: atan(23 / 36) = 32.57 deg -> sin=0.5383, cos=0.8427
                 sin_t, cos_t = 0.5383, 0.8427
                 sgn_y = torch.where(rel[:, 1] >= 0.0, ones, -ones)
-                # Inward normal pointing (+X_world, -sgn_y * Y_world)
                 nx_w = torch.full_like(gap_mm, sin_t)
                 ny_w = -sgn_y * cos_t
                 pen_n = ((dy_mm - y_clear_mm) * 1e-3) * cos_t
                 v_n = v[:, 0] * nx_w + v[:, 1] * ny_w
                 f_n = (1200.0 * pen_n - 15.0 * v_n).clamp(0.0, 18.0) * hit_wall.float()
-                # Tangential Coulomb friction opposing motion along the slope (mu_wall = 0.25)
                 tx_w = -cos_t
                 ty_w = -sgn_y * sin_t
                 v_t = v[:, 0] * tx_w + v[:, 1] * ty_w
@@ -695,10 +839,14 @@ def run_closed_loop(
                 record("5. Scoot Back-In", "scoot_dock.onnx | handover")
 
             if attempt == 1:
-                m_handover = _trunk_metrics(env)
-                dock_port_z = float(m_handover["port"][:, 2].median().item())
+                m_handover = get_metrics()
                 port_z_std_mm = float(m_handover["port"][:, 2].std().item() * 1000.0) if num_trials > 1 else 0.0
                 z0_hood_val = float(m_handover["pos"][:, 2].median().item())
+                if rigid_dock:
+                    # STRICT: fixed physical CAD dock height (NO dynamic re-centering cheat!)
+                    dock_port_z = float(dock_z_bed)
+                else:
+                    dock_port_z = float(m_handover["port"][:, 2].median().item())
                 dock_anchor[:, 2] = dock_port_z
                 z0_hood.fill_(z0_hood_val)
 
@@ -707,17 +855,24 @@ def run_closed_loop(
                 if not bool(connected[idx]):
                     crossed_x[idx] = False
 
-            back_steps = 200 if (max_attempts > 1 and attempt < max_attempts) else 500
+            back_steps = 250 if (max_attempts > 1 and attempt < max_attempts) else 500
             for k in range(back_steps):
-                m = _trunk_metrics(env)
-                rel_mm = (m["port"] - dock_anchor) * 1000.0
+                m = get_metrics()
+                if rigid_dock:
+                    gap_t, dy_t, dz_t = rigid_port_err_mm(m["port"], dock_z_bed)
+                    rel_mm = torch.stack([gap_t, dy_t, dz_t], dim=-1)
+                    in_latch = (gap_t <= ELEC_DX_MM) & (gap_t >= -3.0) & (dy_t.abs() <= ELEC_DY_MM) & (dz_t.abs() <= ELEC_DZ_MM)
+                    dx_thr = ELEC_DX_MM
+                else:
+                    rel_mm = (m["port"] - dock_anchor) * 1000.0
+                    in_latch = (rel_mm[:, 0] <= LATCH_DX_MM) & (rel_mm[:, 0] >= -10.0) & (rel_mm[:, 1].abs() <= LATCH_DY_MM) & (rel_mm[:, 2].abs() <= LATCH_DZ_MM)
+                    dx_thr = LATCH_DX_MM
                 rel_np = rel_mm.cpu().numpy()
                 for idx in range(num_trials):
-                    if (not bool(connected[idx])) and (not crossed_x[idx]) and rel_np[idx, 0] <= LATCH_DX_MM:
+                    if (not bool(connected[idx])) and (not crossed_x[idx]) and rel_np[idx, 0] <= dx_thr:
                         crossed_x[idx] = True
                         cross_dy_mm[idx] = rel_np[idx, 1]
                         cross_dz_mm[idx] = rel_np[idx, 2]
-                in_latch = (rel_mm[:, 0] <= LATCH_DX_MM) & (rel_mm[:, 0] >= -10.0) & (rel_mm[:, 1].abs() <= LATCH_DY_MM) & (rel_mm[:, 2].abs() <= LATCH_DZ_MM)
                 newly = in_latch & ~connected
                 if bool(newly.any()):
                     for idx in torch.where(newly)[0].tolist():
@@ -748,9 +903,14 @@ def run_closed_loop(
             apply_dock_forces(connected, dock_anchor, z0_hood, yaw0_dock, fmax_N=mag_N, k_yaw=2.0, latched_mode=True)
             _set_cmd(env, zeros, zeros, zeros)
             scoot_step(dock_actor)
-            m2 = _trunk_metrics(env)
-            rel_mm = (m2["port"] - dock_anchor) * 1000.0
-            still_con = (rel_mm[:, 0] <= LATCH_DX_MM + 2.0)
+            m2 = get_metrics()
+            if rigid_dock:
+                gap_t, dy_t, dz_t = rigid_port_err_mm(m2["port"], dock_z_bed)
+                still_con = (gap_t <= ELEC_DX_MM + 0.5) & (dy_t.abs() <= ELEC_DY_MM) & (dz_t.abs() <= ELEC_DZ_MM)
+                rel_mm = torch.stack([gap_t, dy_t, dz_t], dim=-1)
+            else:
+                rel_mm = (m2["port"] - dock_anchor) * 1000.0
+                still_con = (rel_mm[:, 0] <= LATCH_DX_MM + 2.0)
             dropped = connected & ~still_con
             rest_drops += dropped.cpu().numpy().astype(np.int32)
             if k % 5 == 0:
@@ -758,7 +918,7 @@ def run_closed_loop(
                 rest_hip_torque = np.maximum(rest_hip_torque, hip_max_torque_nm())
             record("6. Charging Rest", f"scoot_dock.onnx | cmd=(0,0,0) gap={float(rel_mm[0,0]):+.1f}mm")
 
-        m_pre_disarm = _trunk_metrics(env)
+        m_pre_disarm = get_metrics()
         # Phase 5b: Real Servo Torque-Off (DISARM) Charging Sleep (disarm_s seconds)
         disarm_drops = np.zeros(num_trials, dtype=np.int32)
         disarm_steps = int(round(disarm_s * 50))
@@ -766,17 +926,32 @@ def run_closed_loop(
             apply_dock_forces(connected, dock_anchor, z0_hood, yaw0_dock, fmax_N=mag_N, k_yaw=2.0, latched_mode=True)
             _set_cmd(env, zeros, zeros, zeros)
             disarm_step()
-            m2 = _trunk_metrics(env)
-            rel_mm = (m2["port"] - dock_anchor) * 1000.0
-            still_con = (rel_mm[:, 0] <= LATCH_DX_MM + 2.0)
+            m2 = get_metrics()
+            if rigid_dock:
+                gap_t, dy_t, dz_t = rigid_port_err_mm(m2["port"], dock_z_bed)
+                still_con = (gap_t <= ELEC_DX_MM + 0.5) & (dy_t.abs() <= ELEC_DY_MM) & (dz_t.abs() <= ELEC_DZ_MM)
+                rel_mm = torch.stack([gap_t, dy_t, dz_t], dim=-1)
+            else:
+                rel_mm = (m2["port"] - dock_anchor) * 1000.0
+                still_con = (rel_mm[:, 0] <= LATCH_DX_MM + 2.0)
             disarm_drops += (connected & ~still_con).cpu().numpy().astype(np.int32)
             record("6b. DISARM Sleep", f"servos OFF | gap={float(rel_mm[0,0]):+.1f}mm")
 
-        m_docked = _trunk_metrics(env)
+        m_docked = get_metrics()
         disarm_dz_mm = ((m_docked["port"][:, 2] - m_pre_disarm["port"][:, 2]) * 1000.0).cpu().numpy()
         disarm_dpitch_deg = (m_docked["pitch_deg"] - m_pre_disarm["pitch_deg"]).cpu().numpy()
-        rel_docked_mm = ((m_docked["port"] - dock_anchor) * 1000.0).cpu().numpy()
-        docked_ok = connected.cpu().numpy() & (rel_docked_mm[:, 0] <= LATCH_DX_MM + 2.0) & (np.abs(rel_docked_mm[:, 1]) <= LATCH_DY_MM + 2.0)
+        if rigid_dock:
+            gap_t, dy_t, dz_t = rigid_port_err_mm(m_docked["port"], dock_z_bed)
+            rel_docked_mm = torch.stack([gap_t, dy_t, dz_t], dim=-1).cpu().numpy()
+            docked_ok = (
+                connected.cpu().numpy()
+                & (rel_docked_mm[:, 0] <= ELEC_DX_MM + 0.5)
+                & (np.abs(rel_docked_mm[:, 1]) <= ELEC_DY_MM)
+                & (np.abs(rel_docked_mm[:, 2]) <= ELEC_DZ_MM)
+            )
+        else:
+            rel_docked_mm = ((m_docked["port"] - dock_anchor) * 1000.0).cpu().numpy()
+            docked_ok = connected.cpu().numpy() & (rel_docked_mm[:, 0] <= LATCH_DX_MM + 2.0) & (np.abs(rel_docked_mm[:, 1]) <= LATCH_DY_MM + 2.0)
 
         # Phase 5c: Wake-up sit posture before undocking (matches real servo-off charging wake -> sitstand pose)
         wake_steps = int(round(wake_sit_s * 50))
@@ -923,6 +1098,7 @@ def run_closed_loop(
             mag_N=mag_N,
             vin=vin,
             realistic_dr=realistic_dr,
+            rigid_dock=rigid_dock,
             fine_align=fine_align,
             funnel_walls=funnel_walls,
             max_attempts=max_attempts,
@@ -935,6 +1111,18 @@ def run_closed_loop(
             docked_attempt_1=int(np.sum((dock_attempt == 1) & docked_ok)),
             docked_attempt_2=int(np.sum((dock_attempt >= 1) & (dock_attempt <= 2) & docked_ok)),
             docked_attempt_3=int(np.sum((dock_attempt >= 1) & (dock_attempt <= 3) & docked_ok)),
+            elec_contact_12mm=sum(r["docked"] and abs(r["dock_err_mm"][1]) <= ELEC_DY_MM and abs(r["dock_err_mm"][2]) <= ELEC_DZ_MM for r in rows),
+            elec_contact_5mm=sum(r["docked"] and abs(r["dock_err_mm"][1]) <= 5.0 and abs(r["dock_err_mm"][2]) <= ELEC_DZ_MM for r in rows),
+            final_abs_dy_p50_p90_max_mm=[
+                round(float(np.percentile([abs(r["dock_err_mm"][1]) for r in docked_rows], 50)), 1),
+                round(float(np.percentile([abs(r["dock_err_mm"][1]) for r in docked_rows], 90)), 1),
+                round(float(max(abs(r["dock_err_mm"][1]) for r in docked_rows)), 1),
+            ] if docked_rows else None,
+            final_abs_dz_p50_p90_max_mm=[
+                round(float(np.percentile([abs(r["dock_err_mm"][2]) for r in docked_rows], 50)), 1),
+                round(float(np.percentile([abs(r["dock_err_mm"][2]) for r in docked_rows], 90)), 1),
+                round(float(max(abs(r["dock_err_mm"][2]) for r in docked_rows)), 1),
+            ] if docked_rows else None,
             docked_22mm=sum(r["docked"] for r in rows),
             docked_15mm=sum(r["docked"] and r["cross_dy_mm"] is not None and abs(r["cross_dy_mm"]) <= 15.0 for r in rows),
             docked_10mm=sum(r["docked"] and r["cross_dy_mm"] is not None and abs(r["cross_dy_mm"]) <= 10.0 for r in rows),
@@ -1117,7 +1305,9 @@ def main():
     ap.add_argument("--scoot-alpha-leg", type=float, default=0.0)
     ap.add_argument("--scoot-alpha-head", type=float, default=0.0)
     ap.add_argument("--fine-align", action="store_true", help="Pre-turn AprilTag vy fine alignment to +-5 mm")
-    ap.add_argument("--funnel-walls", action="store_true", help="Enable v1.1 physical +-26 mm funnel wall sliding contact")
+    ap.add_argument("--funnel-walls", action="store_true", help="Enable legacy analytical funnel wall contact")
+    ap.add_argument("--rigid-dock", action="store_true", help="Enable 1:1 v1.2 MuJoCo rigid-body dock (NO virtual hood, real clip box, electrical contact criteria)")
+    ap.add_argument("--dock-z-bed", type=float, default=DOCK_CAD_Z_BED, help="Fixed CAD dock strip center Z above floor (m)")
     ap.add_argument("--max-attempts", type=int, default=1, help="Max docking attempts with automatic stand-up retry")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--video", type=Path, default=None)
@@ -1135,7 +1325,8 @@ def main():
             num_trials=a.trials, seat_mu=a.seat_mu, mag_N=a.mag, vin=a.vin, seed=a.seed,
             wake_sit_s=a.wake_sit_s, disarm_s=a.disarm_s, realistic_dr=not a.no_dr,
             scoot_alpha_leg=a.scoot_alpha_leg, scoot_alpha_head=a.scoot_alpha_head,
-            fine_align=a.fine_align, funnel_walls=a.funnel_walls, max_attempts=a.max_attempts,
+            fine_align=a.fine_align, funnel_walls=a.funnel_walls, rigid_dock=a.rigid_dock,
+            dock_z_bed=a.dock_z_bed, max_attempts=a.max_attempts,
         )
     else:
         res = run_closed_loop(

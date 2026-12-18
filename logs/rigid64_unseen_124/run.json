@@ -1,0 +1,20 @@
+{
+  "run": "20261219_124_rigid_unseen64",
+  "gpu": {
+    "index": 7,
+    "uuid": "GPU-c2853ead-0ad2-f459-00d9-353ccf9895f2",
+    "memory": 0,
+    "util": 0,
+    "busy": false
+  },
+  "command": [
+    "/home1/beanbot/duck_project/xgo_duck/code/environment/bin/python",
+    "-c",
+    "\nimport os, sys, subprocess\nos.environ[\"CUDA_VISIBLE_DEVICES\"] = os.environ.get(\"MUJOCO_EGL_DEVICE_ID\", \"7\")\nroot = \"/home1/beanbot/duck_project/xgo_duck\"\ndock = root + \"/models/20261218_096_xgoduck_scoot_dock/xgoduck_scoot_dock_v1_iter1400.onnx\"\nundock = root + \"/models/20261218_097_xgoduck_scoot_undock/xgoduck_scoot_undock_v1_iter1800.onnx\"\nout = root + \"/logs/20261219_124_rigid_unseen64\"\n\nruns = [\n    (\"rigid64_4N_mu025\", \"0.25\", \"4.0\", \"201\"),\n    (\"rigid64_4N_mu045\", \"0.45\", \"4.0\", \"202\"),\n    (\"rigid64_6N_mu045\", \"0.45\", \"6.0\", \"203\"),\n]\nfor name, mu, mag, sd in runs:\n    print(f\"=== {name} (64 unseen trials, 1:1 v1.2 rigid dock, NO hood, electrical contact, full DR, 2.0s DISARM) ===\", flush=True)\n    subprocess.check_call([\n        sys.executable, root + \"/code/evaluate_xgoduck_autodock.py\",\n        \"--mode\", \"closed_loop\", \"--dock\", dock, \"--undock\", undock,\n        \"--trials\", \"64\", \"--seat-mu\", mu, \"--mag\", mag,\n        \"--wake-sit-s\", \"0.5\", \"--disarm-s\", \"2.0\",\n        \"--fine-align\", \"--rigid-dock\", \"--max-attempts\", \"3\",\n        \"--seed\", sd, \"--out\", f\"{out}/{name}.json\",\n    ])\nprint(\"ALL_124_DONE\", flush=True)\n"
+  ],
+  "started": "2026-12-19T03:14:05.422272+08:00",
+  "runtime": "new venv; read-only dependency packages reused; XGO source paths take precedence",
+  "pid": 3391533,
+  "returncode": 0,
+  "finished": "2026-12-19T03:41:12.167965+08:00"
+}

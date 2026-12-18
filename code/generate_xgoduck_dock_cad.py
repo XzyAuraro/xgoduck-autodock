@@ -1,23 +1,28 @@
-"""Parametric Bambu Studio CAD generator (STL + 3MF + interference-verified preview) for XGO Duck Auto-Charging Dock.
+"""Parametric Bambu Studio CAD generator (STL + 3MF + dual interference-verified preview) for XGO Duck Auto-Charging Dock.
 
-v1.1 (Peer-review hardened):
+v1.2 (Full P0 geometry & electrical-contact hardening):
   - 01_xgoduck_dock_base.stl:
       * 2.0 mm low-profile smooth PLA sliding apron with 15 mm front entry bevel (2.0 -> 0.4 mm).
-      * Short rear-only centering funnel rails (X = 0..36 mm ONLY, staying strictly behind seated legs/hips!),
-        flaring from +-33 mm to +-56 mm (+-26 mm centering capture tolerance for 59.8 mm V5 shell).
-      * Exact 15.0 deg tilted rear mating tower with universal Pogo-Pin socket (22.5 x 9.5 x 6.5 mm)
-        centered at Z = 51.5 mm above sliding surface (53.5 mm above print bed) + rear cable channel.
+      * LOW short rear-only centering funnel rails (X = 0..36 mm, height = 20.0 mm above apron / 22.0 mm bed):
+        guides the wide lower V5 base (|Y| = 29.9 mm at z in [0, 10] mm) with +-2.6 mm throat clearance
+        (|Y| = 32.5 mm -> flaring to +-56.0 mm = +-26.1 mm capture), while staying >10 mm strictly BELOW
+        Part 2 rear bracket (bottom at z = 30.8 mm -> ZERO rail-clip jamming!).
+      * Exact 15.0 deg tilted rear mating tower with VERTICALLY STACKED WIDE CONTACT STRIPS (41.0 mm wide!):
+          - Upper Copper Strip (+): Z_bed = 59.5..67.5 mm (8.0 mm tall, +-4.0 mm Z margin, +-16 mm Y margin)
+          - Center Steel Attraction Bar: Z_bed = 49.5..57.5 mm (40 x 8 x 1.5 mm galvanized steel/430 SS strip,
+            uniform 4-5 N magnetic attraction across full +-12 mm lateral zone with zero lateral repulsion!)
+          - Lower Copper Strip (-): Z_bed = 39.5..47.5 mm (8.0 mm tall, 12.0 mm vertical insulation from +!)
+        Physically eliminates reverse-polarity shorting under lateral drift (since vertical error |dz| <= 1.4 mm).
   - 02_xgoduck_v5_magnet_clip.stl:
       * Slide-on registration bracket for official V5_AUDIO_VIDEO_ENCLOSURE_FOR_V1P1.stl (secured with thin
-        3M VHB tape; zero drilling/cutting of original V5 shell).
-      * Bottom registration shelf dropped strictly below Z_v5 = -28.5 mm (verified ZERO V5 STL vertex
-        interference!).
-      * Deepened rear boss (7.5 mm total: 5.5 mm Pogo-Pin cavity + 2.0 mm internal wire routing channel)
-        so connector body + solder pins + 22AWG silicone wires fit cleanly without bulging.
+        3M VHB tape; zero drilling/cutting of original V5 shell; verified 0 V5 STL vertex interference AND
+        >10 mm vertical clearance above Part 1 funnel rails!).
+      * Vertically stacked single Pogo-Pin pockets (+ upper at Z_clip=29.85 mm, - lower at Z_clip=9.15 mm,
+        6.0 x 6.0 x 5.5 mm) flanking a central flat magnet pocket (22.5 x 9.5 x 5.5 mm at Z_clip=19.5 mm) +
+        internal 2.0 mm rear wire routing channel exiting the top.
   - 03_xgoduck_dock_apriltag_stand.stl + apriltag_36h11_id0_black60mm_outer72mm.png:
       * Exact integer-cell 600 DPI AprilTag 36h11 ID=0 (142 px/cell x 12 cells = 1704x1704 px:
         black-border tag width = 60.1 mm [tag_size_m = 0.060], outer white quiet zone = 72.1 mm).
-      * Recessed 72.5 x 72.5 mm plaque centered at Z = 158 mm above floor (aligned to 242 mm standing camera).
 """
 from __future__ import annotations
 
@@ -35,15 +40,24 @@ V5_STL = ROOT / "assets" / "official_v5_hardware" / "v5_enclosure_v1p1_aligned_m
 
 # ── Shared calibrated dimensions (millimeters) ────────────────────────────────
 BASE_THICK = 2.0          # low-profile smooth PLA sliding apron (2.0 -> 0.4 mm front bevel)
-PORT_Z_FLOOR = 51.5       # RL-calibrated magnetic port height above floor/sliding surface
-PORT_Z_BED = BASE_THICK + PORT_Z_FLOOR  # 53.5 mm above print bed
+RAIL_H_FLOOR = 20.0       # low funnel rail height above apron (clears clip bottom @ 30.8 mm by >10 mm!)
+RAIL_TOP_BED = BASE_THICK + RAIL_H_FLOOR  # 22.0 mm above print bed
+PORT_Z_FLOOR = 50.0       # rigid-dock calibrated Part-2 clip mating center above apron (52.0 mm bed; err <=0.5mm!)
+PORT_Z_BED = BASE_THICK + PORT_Z_FLOOR    # 52.0 mm above print bed
 DOCK_TILT_DEG = 15.0      # seated backward lean of XGO Duck + V5 rear enclosure
 DOCK_TILT_TAN = math.tan(math.radians(DOCK_TILT_DEG))
 
-# Universal magnetic Pogo-Pin connector pocket (fits standard Taobao 2P/4P 18-22 x 6-8 mm modules)
-POGO_W = 22.5             # Y width (mm)
-POGO_H = 9.5              # height along mating face (mm)
-POGO_D_DOCK = 6.5         # depth into dock tower (mm)
+# Vertically stacked wide contact strips on dock (41 mm wide x 8 mm tall, 2.5 mm deep)
+STRIP_W = 41.0            # Y width of +, steel bar, and - strips (mm -> +-12 mm safe lateral contact!)
+STRIP_H = 8.0             # Z height of each strip (mm -> +-4.0 mm vertical tolerance vs 1.4 mm max drift)
+STRIP_DZ = 10.0           # center offset above/below PORT_Z_BED (upper=63.5, steel=53.5, lower=43.5 mm)
+STRIP_D_DOCK = 2.5        # recess depth into dock mating face (mm)
+
+# Vertically stacked Pogo-Pin pockets + center magnet pocket on V5 clip
+MAG_W_CLIP = 22.5         # center magnet pocket Y width (fits 20x8x3 mm or 15x6x3 mm flat magnet)
+MAG_H_CLIP = 9.5          # center magnet pocket Z height (mm)
+PIN_BOX = 6.0             # square mount pocket for each single spring Pogo-Pin (mm)
+PIN_DZ_BODY = STRIP_DZ / math.cos(math.radians(DOCK_TILT_DEG))  # 10.353 mm along V5 rear face
 POGO_D_CLIP = 5.5         # depth into V5 clip (mm; +2.0 mm rear wire channel = 7.5 mm total boss)
 
 
@@ -224,31 +238,47 @@ def write_3mf(path: Path, parts: list[tuple[str, np.ndarray, np.ndarray, tuple[f
 def make_part1_dock_base() -> tuple[np.ndarray, np.ndarray]:
     """Part 1: 01_xgoduck_dock_base.stl (175 x 156 x 84 mm, flat on bed, support-free).
 
-    v1.1 fix: short rear-only centering funnel (X = 0..36 mm, flaring +-33 -> +-56 mm) stays
-    strictly behind seated legs/hips (X > 45 mm); 2.0 mm apron with 15 mm front entry bevel.
+    v1.2 fixes:
+      - Low 20 mm rear-only funnel rails (Z_bed <= 22.0 mm) stay >10 mm strictly below Part 2 clip
+        bottom (Z_floor = 30.8 mm) while guiding the wide lower V5 shell (|Y|=29.9 mm) into a
+        |Y|=32.5 mm straight throat (+-2.6 mm clearance; flares to +-56.0 mm at X=36 mm).
+      - Vertically stacked wide contact recesses (41 x 8 x 2.5 mm each): upper (+) copper strip,
+        middle galvanized steel attraction bar, lower (-) copper strip — immune to lateral drift.
     """
-    xs = [-30.0, -23.5, -18.0, -6.5, 0.0, 15.0, 36.0, 130.0, 145.0]
-    ys = [-78.0, -68.0, -41.0, -33.0, -20.5, -11.25, -5.0, 5.0, 11.25, 20.5, 33.0, 41.0, 68.0, 78.0]
-    zs = [0.0, BASE_THICK, 11.0, 40.0, PORT_Z_BED - POGO_H / 2, PORT_Z_BED + POGO_H / 2, 72.0, 84.0]
+    xs = [-30.0, -23.5, -18.0, -6.5, -STRIP_D_DOCK, 0.0, 24.0, 48.0, 130.0, 145.0]
+    ys = [-78.0, -68.0, -41.0, -33.0, -STRIP_W / 2, -5.0, 5.0, STRIP_W / 2, 33.0, 41.0, 68.0, 78.0]
+    z_lo0, z_lo1 = PORT_Z_BED - STRIP_DZ - STRIP_H / 2, PORT_Z_BED - STRIP_DZ + STRIP_H / 2  # 38.0..46.0
+    z_md0, z_md1 = PORT_Z_BED - STRIP_H / 2, PORT_Z_BED + STRIP_H / 2                        # 48.0..56.0
+    z_hi0, z_hi1 = PORT_Z_BED + STRIP_DZ - STRIP_H / 2, PORT_Z_BED + STRIP_DZ + STRIP_H / 2  # 58.0..66.0
+    zs = [0.0, BASE_THICK, 11.0, RAIL_TOP_BED, z_lo0, z_lo1, z_md0, z_md1, z_hi0, z_hi1, 72.0, 84.0]
 
     def solid(x, y, z):
         if z < BASE_THICK:
-            if x <= 36.0:
+            if x <= 48.0:
                 return True
             return abs(y) <= 68.0
         if x < 0.0 and abs(y) <= 41.0:
-            if x > -POGO_D_DOCK and abs(y) <= POGO_W / 2 and abs(z - PORT_Z_BED) <= POGO_H / 2:
-                return False
-            if abs(y) <= 5.0 and x <= -POGO_D_DOCK and z <= PORT_Z_BED + POGO_H / 2:
+            # Three vertically stacked 41 x 8 x 2.5 mm mating recesses (+ copper, steel bar, - copper)
+            if x > -STRIP_D_DOCK and abs(y) <= STRIP_W / 2:
+                if (z_lo0 <= z <= z_lo1) or (z_md0 <= z <= z_md1) or (z_hi0 <= z <= z_hi1):
+                    return False
+            # Wire solder-tail feedthrough holes from (+) and (-) strip backs into rear cable channel
+            if -6.5 < x <= -STRIP_D_DOCK and abs(y) <= 5.0:
+                if (z_lo0 <= z <= z_lo1) or (z_hi0 <= z <= z_hi1):
+                    return False
+            # Vertical rear cable channel exiting out the back at Z <= 11 mm
+            if abs(y) <= 5.0 and x <= -6.5 and z <= z_hi1:
                 if x >= -18.0 and z >= BASE_THICK:
                     return False
                 if z <= 11.0:
                     return False
-            if -23.5 < x < -18.0 and abs(y) <= 20.5 and z > 72.0:
+            # AprilTag stand snap-in top slot
+            if -23.5 < x < -18.0 and abs(y) <= STRIP_W / 2 and z > 72.0:
                 return False
             return True
-        # Short rear-only flared funnel guide rails (X in [0, 36], well behind seated legs/hips!)
-        if 0.0 <= x <= 36.0 and z <= 40.0 and 33.0 <= abs(y) <= 41.0:
+        # LOW short rear-only flared funnel guide rails (X in [0, 48], Z_bed <= 22.0 = 20 mm above apron!
+        # Straight throat X=0..24 captures the seated V5 bottom edge (X=20..28, |Y|=29.9) inside |Y|=33.0!)
+        if 0.0 <= x <= 48.0 and z <= RAIL_TOP_BED and 33.0 <= abs(y) <= 41.0:
             return True
         return False
 
@@ -260,10 +290,10 @@ def make_part1_dock_base() -> tuple[np.ndarray, np.ndarray]:
         bevel = (x >= 144.9) & (z >= BASE_THICK - 0.1) & (z <= BASE_THICK + 0.1)
         out[bevel, 2] = 0.4
 
-        # Flare short rear guide rails from |Y|=33..41 (X=15) to |Y|=56..64 (X=36)
-        in_flare_x = (x > 15.0) & (x <= 36.0)
+        # Flare low rear guide rails from |Y|=33.0..41 (X=24) to |Y|=56.0..64.0 (X=48)
+        in_flare_x = (x > 24.0) & (x <= 48.0)
         if np.any(in_flare_x):
-            t = (x[in_flare_x] - 15.0) / (36.0 - 15.0)
+            t = (x[in_flare_x] - 24.0) / (48.0 - 24.0)
             ay = np.abs(y[in_flare_x])
             sy = np.sign(y[in_flare_x])
             ay_new = ay.copy()
@@ -294,61 +324,66 @@ def make_part1_dock_base() -> tuple[np.ndarray, np.ndarray]:
 
 
 def make_part2_v5_magnet_clip() -> tuple[np.ndarray, np.ndarray]:
-    """Part 2: 02_xgoduck_v5_magnet_clip.stl (zero-interference slide-on rear magnetic adapter for V5 shell).
+    """Part 2: 02_xgoduck_v5_magnet_clip.stl (zero-interference slide-on rear contact & magnet bracket).
 
-    Mounted in V5 trunk_base coordinates:
-      - Rear outer dock-facing surface at X_v5 = -68.02 mm (inner contact at X_v5 = -60.52 mm, 7.5 mm boss).
-      - Deep 5.5 mm Pogo-Pin male cavity + 2.0 mm internal wire routing channel behind it.
-      - Bottom registration shelf strictly BELOW the V5 step transition (Z_v5 in [-31.5, -28.5] mm,
-        X_v5 in [-60.52, -55.52] mm -> verified 0 V5 STL vertices intersect!).
-      - Side alignment rails at |Y| in [30.25, 32.75] mm (0.35 mm clearance over 59.8 mm V5 shell;
-        secured with thin 3M VHB tape on the flat rear face).
+    v1.2 upgrades:
+      - Vertically stacked single Pogo-Pin pockets (+ upper at Z_clip=29.85 mm, - lower at Z_clip=9.15 mm)
+        flanking central flat magnet pocket (22.5 x 9.5 x 5.5 mm at Z_clip=19.5 mm).
+      - Verified 0 V5 STL vertex interference AND >10 mm vertical clearance above Part 1's 20 mm funnel rails!
     """
-    # Build directly in V5-aligned coordinates (offset so X_clip = 0 at X_v5 = -68.02, Z_clip = 0 at Z_v5 = -31.5)
-    # Mapping back to V5 trunk_base frame:
-    #   X_v5 = -68.0243 + X_clip  (so X_clip = 7.50 -> X_v5 = -60.5243, exact V5 rear face!)
-    #   Y_v5 = Y_clip
-    #   Z_v5 = -31.5 + Z_clip     (so Z_clip = 3.0 -> Z_v5 = -28.5; Z_clip = 19.5 -> Z_v5 = -12.0 = PORT_B!)
     xs = [0.0, POGO_D_CLIP, 7.5, 12.0, 15.5]
-    ys = [-32.75, -30.25, -11.25, -4.5, 4.5, 11.25, 30.25, 32.75]
+    ys = [-32.75, -30.25, -MAG_W_CLIP / 2, -4.5, -PIN_BOX / 2, PIN_BOX / 2, 4.5, MAG_W_CLIP / 2, 30.25, 32.75]
     z_port = 19.5  # Z_v5 = -12.0 mm!
-    zs = [0.0, 3.0, z_port - POGO_H / 2, z_port + POGO_H / 2, 33.5, 37.0]
+    z_pin_lo = z_port - PIN_DZ_BODY   # 9.147 mm
+    z_pin_hi = z_port + PIN_DZ_BODY   # 29.853 mm
+    zs = [
+        0.0, 3.0,
+        z_pin_lo - PIN_BOX / 2, z_pin_lo + PIN_BOX / 2,
+        z_port - MAG_H_CLIP / 2, z_port + MAG_H_CLIP / 2,
+        z_pin_hi - PIN_BOX / 2, z_pin_hi + PIN_BOX / 2,
+        37.0,
+    ]
 
     def solid(x, y, z):
-        # Main rear boss plate (X in [0, 7.5], full width [-32.75, +32.75], Z in [0, 37.0])
         if x < 7.5:
-            # Deep 5.5 mm Pogo-Pin cavity centered at Y=0, Z_v5=-12.0 mm
-            if x < POGO_D_CLIP and abs(y) <= POGO_W / 2 and abs(z - z_port) <= POGO_H / 2:
+            # Center flat magnet pocket (22.5 x 9.5 x 5.5 mm)
+            if x < POGO_D_CLIP and abs(y) <= MAG_W_CLIP / 2 and abs(z - z_port) <= MAG_H_CLIP / 2:
                 return False
-            # 2.0 mm deep internal wire routing channel exiting out the top (|Y| <= 4.5, X in [5.5, 7.5])
-            if x >= POGO_D_CLIP and abs(y) <= 4.5 and z >= z_port - POGO_H / 2:
+            # Upper (+) and Lower (-) single Pogo-Pin pockets (6.0 x 6.0 x 5.5 mm each)
+            if x < POGO_D_CLIP and abs(y) <= PIN_BOX / 2:
+                if abs(z - z_pin_lo) <= PIN_BOX / 2 or abs(z - z_pin_hi) <= PIN_BOX / 2:
+                    return False
+            # 2.0 mm deep internal wire routing channel behind pins & magnet exiting out the top
+            if x >= POGO_D_CLIP and abs(y) <= 4.5 and z >= z_pin_lo - PIN_BOX / 2:
                 return False
             return True
-        # Side alignment walls (|Y| in [30.25, 32.75], X in [7.5, 15.5], full Z in [0, 37.0])
         if abs(y) >= 30.25:
             return True
-        # Bottom registration shelf strictly below V5 step (Z_v5 in [-31.5, -28.5], X_v5 in [-60.52, -56.02])
         if z < 3.0 and x < 12.0:
             return True
         return False
 
-    # Programmatic ZERO-INTERFERENCE check against REAL official V5_AUDIO_VIDEO_ENCLOSURE_FOR_V1P1.stl!
+    # 1) Programmatic ZERO-INTERFERENCE check against REAL official V5_AUDIO_VIDEO_ENCLOSURE_FOR_V1P1.stl!
     if V5_STL.exists():
         data = V5_STL.read_bytes()
         n = struct.unpack("<I", data[80:84])[0]
         dt = np.dtype([("n", "<3f4"), ("v", "<3f4", (3,)), ("attr", "<u2")])
         P = np.frombuffer(data[84 : 84 + n * 50], dtype=dt)["v"].reshape(-1, 3) * 1000.0
-        # Transform V5 vertices into clip local coordinates (with 0.25 mm rear-face print clearance)
         cx = P[:, 0] - (-68.2743)
         cy = P[:, 1]
         cz = P[:, 2] - (-31.5)
         in_bbox = (cx > 0.01) & (cx < 15.49) & (np.abs(cy) < 32.74) & (cz > 0.01) & (cz < 36.99)
-        hits = 0
-        for px, py, pz in zip(cx[in_bbox], cy[in_bbox], cz[in_bbox]):
-            if solid(float(px), float(py), float(pz)):
-                hits += 1
-        print(f"[FIT CHECK] Official V5 STL vertices intersecting 02_v5_magnet_clip: {hits}")
+        hits = sum(1 for px, py, pz in zip(cx[in_bbox], cy[in_bbox], cz[in_bbox]) if solid(float(px), float(py), float(pz)))
+        print(f"[FIT CHECK 1/2] Official V5 STL vertices intersecting 02_v5_magnet_clip: {hits}")
         assert hits == 0, f"V5 clip interferes with official V5 STL ({hits} vertices inside solid)!"
+
+    # 2) Programmatic CLIP-vs-DOCK-RAIL clearance check in seated +15 deg docked pose!
+    th = math.radians(DOCK_TILT_DEG)
+    clip_bot_corners_b = np.array([[-68.0243, 32.75, -31.5], [-52.5243, 32.75, -31.5]])
+    z_floor_min = float((78.8 + clip_bot_corners_b[:, 0] * math.sin(th) + clip_bot_corners_b[:, 2] * math.cos(th)).min())
+    z_clear_mm = z_floor_min - RAIL_H_FLOOR
+    print(f"[FIT CHECK 2/2] Part 2 clip bottom in docked pose = {z_floor_min:.1f} mm vs Part 1 rail top = {RAIL_H_FLOOR:.1f} mm -> vertical clearance = +{z_clear_mm:.1f} mm")
+    assert z_clear_mm >= 8.0, f"Clip too close to dock funnel rails ({z_clear_mm:.1f} mm)!"
 
     verts, tris = build_grid_solid(xs, ys, zs, solid)
     verts[:, 0] -= verts[:, 0].min()
@@ -426,7 +461,7 @@ def render_preview(dock_v, dock_t, clip_v, clip_t, stand_v, stand_t):
 
     # 1. Isometric
     ax1 = fig.add_subplot(2, 2, 1, projection="3d")
-    ax1.set_title("1. XGO-Dock v1.1 Assembled (Short Rear Funnel, mm)", fontsize=11, fontweight="bold")
+    ax1.set_title("1. XGO-Dock v1.2 Assembled (Low 20mm Rails + 41mm Strips)", fontsize=11, fontweight="bold")
     dv = dock_v.copy()
     dv[:, 0] -= 30.0
     dv[:, 1] -= 78.0
@@ -446,12 +481,17 @@ def render_preview(dock_v, dock_t, clip_v, clip_t, stand_v, stand_t):
     x_top = -(72.0 - PORT_Z_BED) * DOCK_TILT_TAN
     tower_poly = [(-30, 0), (145, 0), (145, 0.4), (130, 2), (x_bot, 2), (x_top, 72), (x_top, 84), (-30, 84)]
     ax2.add_patch(MplPoly(tower_poly, closed=True, facecolor="#2b6cb0", alpha=0.28, edgecolor="#1a365d", lw=1.6, label="Dock Base & 15 deg Tower"))
-    zp0, zp1 = PORT_Z_BED - POGO_H / 2, PORT_Z_BED + POGO_H / 2
-    xp0, xp1 = -(zp0 - PORT_Z_BED) * DOCK_TILT_TAN, -(zp1 - PORT_Z_BED) * DOCK_TILT_TAN
-    pock_poly = [(xp0, zp0), (xp1, zp1), (xp1 - POGO_D_DOCK, zp1), (xp0 - POGO_D_DOCK, zp0)]
-    ax2.add_patch(MplPoly(pock_poly, closed=True, facecolor="#ecc94b", alpha=0.85, edgecolor="#975a16", lw=1.2, label="Pogo Socket (22.5x9.5x6.5mm)"))
+    for dz_s, col, lbl in [
+        (+STRIP_DZ, "#e53e3e", "Upper Copper (+) 41x8mm"),
+        (0.0, "#718096", "Center Steel Bar 41x8mm"),
+        (-STRIP_DZ, "#3182ce", "Lower Copper (-) 41x8mm"),
+    ]:
+        zp0, zp1 = PORT_Z_BED + dz_s - STRIP_H / 2, PORT_Z_BED + dz_s + STRIP_H / 2
+        xp0, xp1 = -(zp0 - PORT_Z_BED) * DOCK_TILT_TAN, -(zp1 - PORT_Z_BED) * DOCK_TILT_TAN
+        pock_poly = [(xp0, zp0), (xp1, zp1), (xp1 - STRIP_D_DOCK, zp1), (xp0 - STRIP_D_DOCK, zp0)]
+        ax2.add_patch(MplPoly(pock_poly, closed=True, facecolor=col, alpha=0.85, edgecolor="k", lw=0.9, label=lbl))
     ax2.add_patch(MplPoly([(-23.25, 72), (-18.25, 72), (-18.25, 200), (-23.25, 200)], closed=True, facecolor="#a0aec0", alpha=0.7, edgecolor="#4a5568", lw=1.3, label="AprilTag Stand (60mm tag @ Z=158mm)"))
-    ax2.add_patch(MplPoly([(x_bot, 2), (36, 2), (36, 40), (x_bot - 10, 40)], closed=True, facecolor="#63b3ed", alpha=0.20, edgecolor="#3182ce", lw=1.0, ls="--", label="Short Rear Funnel (X<=36mm, clears legs)"))
+    ax2.add_patch(MplPoly([(x_bot, 2), (48, 2), (48, RAIL_TOP_BED), (x_bot - 5.4, RAIL_TOP_BED)], closed=True, facecolor="#63b3ed", alpha=0.28, edgecolor="#3182ce", lw=1.1, ls="--", label="Low 20mm Funnel Rails (X<=48mm, 10.8mm below clip!)"))
     if V5_STL.exists():
         data = V5_STL.read_bytes()
         n = struct.unpack("<I", data[80:84])[0]
@@ -474,7 +514,7 @@ def render_preview(dock_v, dock_t, clip_v, clip_t, stand_v, stand_t):
 
     # 3. V5 Rear Bracket (0 interference verified)
     ax3 = fig.add_subplot(2, 2, 3, projection="3d")
-    ax3.set_title("3. V5 Rear Adapter Bracket (0 STL Overlap, 5.5mm Pocket)", fontsize=11, fontweight="bold")
+    ax3.set_title("3. V5 Rear Bracket v1.2 (2 Vertical Pogo Pins + Center Magnet)", fontsize=11, fontweight="bold")
     ax3.add_collection3d(Poly3DCollection(clip_v[clip_t], facecolor="#dd6b20", edgecolor="#7b341e", linewidths=0.25, alpha=0.92))
     ax3.set_xlim(-5, 25); ax3.set_ylim(-5, 70); ax3.set_zlim(-5, 42)
     ax3.set_xlabel("Depth X (mm)"); ax3.set_ylabel("Width Y (mm)"); ax3.set_zlabel("Height Z (mm)")

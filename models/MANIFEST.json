@@ -26,12 +26,18 @@
     "dock_port_world_z_mm": 51.5,
     "seated_docked_trunk_z_mm": 78.8,
     "seated_docked_pitch_deg": 15.0,
-    "recommended_magnet_pull_N": "4.0-6.0",
+    "recommended_magnet_pull_N": "4.0-5.0",
     "recommended_base_friction_mu": "0.25-0.45 (smooth tile / PLA plate)",
     "recommended_funnel_tolerance_mm": "+-22 lateral, +-14 vertical",
     "wake_pulse_before_undock": "0.5 s official xgoduck_sitstand.onnx (SIT command [1,0,0]) before switching to xgoduck_scoot_undock.onnx ([+0.05,0,0])",
     "scoot_action_ema_recommendation": "Set action EMA alphas to (0.0, 0.0) when running xgoduck_scoot_dock/undock on v0.3.10 (default 0.35/0.45 reduces post-dock undock from 100% to 89.5%)",
-    "cad_version": "v1.1 (0 V5 STL vertex interference, 2.0 mm apron, 36 mm short rear funnel +-26 mm capture, AprilTag 60.1 mm black / 72.1 mm outer tag_size_m=0.060)"
+    "cad_version": "v1.2 (0 V5 STL vertex interference, +10.8 mm clip-to-20mm-rail clearance, X=0..24..48 mm low funnel, vertical dual Pogo-Pins + 41x8 mm wide copper/steel strips @ Z_bed=52.0 mm, +-12 mm lateral / +-3.5 mm vertical contact tolerance)",
+    "dock_port_bed_z_mm": 52.0,
+    "port_clip_outer_in_trunk_base_mm": [
+      -68.02,
+      0.0,
+      -12.0
+    ]
   },
   "benchmarks": {
     "cl30_v1_4N_mu025": {
@@ -370,6 +376,206 @@
       "median_out_s": 1.7,
       "max_undock_yaw_deg": 4.9,
       "min_rest_hip_margin_deg": 11.7
+    }
+  },
+  "rigid64_unseen_124_1to1_mujoco_dock_no_hood_electrical_contact": {
+    "rigid64_4N_mu025": {
+      "dock_policy": "xgoduck_scoot_dock_v1_iter1400.onnx",
+      "undock_policy": "xgoduck_scoot_undock_v1_iter1800.onnx",
+      "dock_sha256": "5ab85715ec99",
+      "undock_sha256": "f91ca2300037",
+      "trials": 64,
+      "seat_mu": 0.25,
+      "mag_N": 4.0,
+      "vin": 7.6,
+      "realistic_dr": true,
+      "rigid_dock": true,
+      "fine_align": true,
+      "funnel_walls": false,
+      "max_attempts": 3,
+      "scoot_alphas": [
+        0.0,
+        0.0
+      ],
+      "disarm_s": 2.0,
+      "wake_sit_s": 0.5,
+      "dock_port_z_mm": 52.0,
+      "port_z_std_mm": 0.62,
+      "dock_hood_z0_mm": 80.0,
+      "docked_attempt_1": 42,
+      "docked_attempt_2": 53,
+      "docked_attempt_3": 56,
+      "elec_contact_12mm": 56,
+      "elec_contact_5mm": 44,
+      "final_abs_dy_p50_p90_max_mm": [
+        4.5,
+        5.7,
+        7.3
+      ],
+      "final_abs_dz_p50_p90_max_mm": [
+        1.0,
+        1.3,
+        1.9
+      ],
+      "docked_22mm": 56,
+      "docked_15mm": 56,
+      "docked_10mm": 55,
+      "docked_5mm": 30,
+      "cross_abs_dy_p50_p90_mm": [
+        4.1,
+        7.7
+      ],
+      "cross_abs_dz_p50_p90_mm": [
+        0.8,
+        1.5
+      ],
+      "rest_clean": 56,
+      "disarm_clean": 56,
+      "disarm_max_abs_dz_mm": 0.39,
+      "disarm_max_abs_dpitch_deg": 0.46,
+      "released": 56,
+      "out_ok": 56,
+      "stood": 56,
+      "walked": 56,
+      "full_cycle_ok": 56,
+      "median_con_s": 1.21,
+      "median_release_s": 0.0,
+      "max_release_s": 0.0,
+      "median_out_s": 1.74,
+      "max_undock_yaw_deg": 38.4,
+      "min_rest_hip_margin_deg": 9.5
+    },
+    "rigid64_4N_mu045": {
+      "dock_policy": "xgoduck_scoot_dock_v1_iter1400.onnx",
+      "undock_policy": "xgoduck_scoot_undock_v1_iter1800.onnx",
+      "dock_sha256": "5ab85715ec99",
+      "undock_sha256": "f91ca2300037",
+      "trials": 64,
+      "seat_mu": 0.45,
+      "mag_N": 4.0,
+      "vin": 7.6,
+      "realistic_dr": true,
+      "rigid_dock": true,
+      "fine_align": true,
+      "funnel_walls": false,
+      "max_attempts": 3,
+      "scoot_alphas": [
+        0.0,
+        0.0
+      ],
+      "disarm_s": 2.0,
+      "wake_sit_s": 0.5,
+      "dock_port_z_mm": 52.0,
+      "port_z_std_mm": 0.43,
+      "dock_hood_z0_mm": 80.1,
+      "docked_attempt_1": 47,
+      "docked_attempt_2": 60,
+      "docked_attempt_3": 63,
+      "elec_contact_12mm": 63,
+      "elec_contact_5mm": 63,
+      "final_abs_dy_p50_p90_max_mm": [
+        3.7,
+        4.2,
+        4.7
+      ],
+      "final_abs_dz_p50_p90_max_mm": [
+        0.6,
+        1.0,
+        1.5
+      ],
+      "docked_22mm": 63,
+      "docked_15mm": 63,
+      "docked_10mm": 63,
+      "docked_5mm": 22,
+      "cross_abs_dy_p50_p90_mm": [
+        5.6,
+        7.5
+      ],
+      "cross_abs_dz_p50_p90_mm": [
+        0.8,
+        1.7
+      ],
+      "rest_clean": 63,
+      "disarm_clean": 63,
+      "disarm_max_abs_dz_mm": 0.05,
+      "disarm_max_abs_dpitch_deg": 0.07,
+      "released": 63,
+      "out_ok": 63,
+      "stood": 63,
+      "walked": 63,
+      "full_cycle_ok": 63,
+      "median_con_s": 1.26,
+      "median_release_s": 0.0,
+      "max_release_s": 0.0,
+      "median_out_s": 2.14,
+      "max_undock_yaw_deg": 29.9,
+      "min_rest_hip_margin_deg": 10.5
+    },
+    "rigid64_6N_mu045": {
+      "dock_policy": "xgoduck_scoot_dock_v1_iter1400.onnx",
+      "undock_policy": "xgoduck_scoot_undock_v1_iter1800.onnx",
+      "dock_sha256": "5ab85715ec99",
+      "undock_sha256": "f91ca2300037",
+      "trials": 64,
+      "seat_mu": 0.45,
+      "mag_N": 6.0,
+      "vin": 7.6,
+      "realistic_dr": true,
+      "rigid_dock": true,
+      "fine_align": true,
+      "funnel_walls": false,
+      "max_attempts": 3,
+      "scoot_alphas": [
+        0.0,
+        0.0
+      ],
+      "disarm_s": 2.0,
+      "wake_sit_s": 0.5,
+      "dock_port_z_mm": 52.0,
+      "port_z_std_mm": 0.94,
+      "dock_hood_z0_mm": 80.0,
+      "docked_attempt_1": 39,
+      "docked_attempt_2": 52,
+      "docked_attempt_3": 60,
+      "elec_contact_12mm": 60,
+      "elec_contact_5mm": 60,
+      "final_abs_dy_p50_p90_max_mm": [
+        3.5,
+        4.1,
+        4.9
+      ],
+      "final_abs_dz_p50_p90_max_mm": [
+        0.4,
+        0.7,
+        1.3
+      ],
+      "docked_22mm": 60,
+      "docked_15mm": 60,
+      "docked_10mm": 60,
+      "docked_5mm": 23,
+      "cross_abs_dy_p50_p90_mm": [
+        5.8,
+        7.6
+      ],
+      "cross_abs_dz_p50_p90_mm": [
+        0.7,
+        1.5
+      ],
+      "rest_clean": 60,
+      "disarm_clean": 60,
+      "disarm_max_abs_dz_mm": 0.08,
+      "disarm_max_abs_dpitch_deg": 0.1,
+      "released": 56,
+      "out_ok": 55,
+      "stood": 60,
+      "walked": 60,
+      "full_cycle_ok": 55,
+      "median_con_s": 1.22,
+      "median_release_s": 0.0,
+      "max_release_s": 0.12,
+      "median_out_s": 2.02,
+      "max_undock_yaw_deg": 29.5,
+      "min_rest_hip_margin_deg": 8.9
     }
   }
 }

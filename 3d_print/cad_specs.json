@@ -1,8 +1,8 @@
 [
   {
     "name": "01_xgoduck_dock_base.stl",
-    "verts": 456,
-    "tris": 912,
+    "verts": 560,
+    "tris": 1124,
     "bbox_min_mm": [
       0.0,
       0.0,
@@ -18,14 +18,14 @@
       156.0,
       84.0
     ],
-    "volume_cm3": 273.01,
-    "est_pla_g": 118.5,
+    "volume_cm3": 263.86,
+    "est_pla_g": 114.5,
     "watertight_manifold": true
   },
   {
     "name": "02_xgoduck_v5_magnet_clip.stl",
-    "verts": 186,
-    "tris": 372,
+    "verts": 314,
+    "tris": 636,
     "bbox_min_mm": [
       0.0,
       0.0,
@@ -41,8 +41,8 @@
       65.5,
       37.0
     ],
-    "volume_cm3": 18.9,
-    "est_pla_g": 8.2,
+    "volume_cm3": 18.35,
+    "est_pla_g": 8.0,
     "watertight_manifold": true
   },
   {

@@ -13,52 +13,52 @@
 
 ![8 阶段关键帧总览](media/xgoduck_autodock_montage_4N.png)
 
-> 完整流程：① 官方 `walk` 视觉接近 → ② 原地转体 180° → ③ 官方 `sitstand` 平稳落坐 → ④ `xgoduck_scoot_dock.onnx` 坐姿倒车入坞（后靠 V5 壳形成稳定三点支撑，髋部远离硬限位）→ ⑤ 静止确认并舵机卸力（`DISARM`）充电休眠 → ⑥ `0.5 s` 官方 `sitstand` 唤醒回正 → ⑦ `xgoduck_scoot_undock.onnx` 破磁拉脱 `4–6 N` 磁铁并脱出 ≥70 mm → ⑧ 官方 `sitstand` 起立 + `walk` 走离。
-
 ---
 
 ## 仓库目录导航
 
 | 目录 | 说明 |
 |---|---|
-| [`3d_print/`](3d_print/) | **Bambu Studio 3D 打印图纸（v1.1 零干涉）**、整盘 `.3mf`、独立 `.stl`、600 DPI `AprilTag 36h11` 标定图与采购清单 [`BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md) |
+| [`3d_print/`](3d_print/) | **Bambu Studio 3D 打印图纸（v1.2 零干涉终版）**、整盘 `.3mf`、独立 `.stl`、600 DPI `AprilTag 36h11` 标定图与采购清单 [`BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md) |
 | [`models/`](models/) | 训练完成的 61D→14D ONNX 策略：`xgoduck_scoot_dock.onnx`（入坞+停靠）与 `xgoduck_scoot_undock.onnx`（抗 4–6 N 磁吸脱坞）、[`MANIFEST.json`](models/MANIFEST.json) 与 `v0.3.10` 接口核验记录 |
-| [`docs/`](docs/) | [`20261218_xgoduck_autodock_training_results.md`](docs/20261218_xgoduck_autodock_training_results.md)（训练与严格无作弊基准报告）与 [`README_部署与实体底座建议.md`](docs/README_部署与实体底座建议.md)（状态机与电路安全红线） |
-| [`code/`](code/) | 完整可复现源码：参数化 CAD/AprilTag 生成脚本、严格无作弊闭环评测脚本、V5 外壳配准模块、强化学习任务环境（`code/env/`）与运行时兼容核验脚本 |
+| [`docs/`](docs/) | [`20261218_xgoduck_autodock_training_results.md`](docs/20261218_xgoduck_autodock_training_results.md)（训练与 1:1 刚体底座基准报告）、[`README_部署与实体底座建议.md`](docs/README_部署与实体底座建议.md) 与 [`xgoduck_autodock_wiring_schematic.png`](docs/xgoduck_autodock_wiring_schematic.png) |
+| [`code/`](code/) | 完整可复现源码：参数化 CAD/AprilTag 生成脚本（v1.2）、1:1 刚体底座闭环评测脚本、V5 外壳配准模块、强化学习任务环境（`code/env/`）与运行时兼容核验脚本 |
 | [`media/`](media/) | 完整闭环仿真视频（`.mp4`）、README 动图（`.gif`）与 8 阶段关键帧拼图 |
-| [`logs/`](logs/) | 全量评测 JSON 原始日志（含严格无作弊 + 完整 DR + `2.0 s DISARM` + EMA 对比基准 [`logs/honest_119/`](logs/honest_119/)） |
+| [`logs/`](logs/) | 全量评测 JSON 原始日志（含最新 192 轮未见种子 1:1 刚体底座基准 [`logs/rigid64_unseen_124/`](logs/rigid64_unseen_124/) 及历史对照日志） |
 
 ---
 
-## 3D 打印底座与采购快速上手（v1.1 零干涉）
+## 3D 打印底座与无损接线设计（v1.2 零干涉终版）
 
-![XGO-Dock v1.1 CAD 预览与 Bambu 整盘排布](3d_print/xgoduck_dock_cad_preview.png)
+![XGO-Dock v1.2 CAD 预览与 Bambu 整盘排布](3d_print/xgoduck_dock_cad_preview.png)
 
-1. **Bambu Studio 一键导入**：
-   - A1 / P1S / X1C（`256×256 mm`）：直接拖入 [`3d_print/xgoduck_autodock_bambu_plate.3mf`](3d_print/xgoduck_autodock_bambu_plate.3mf) 单盘打印（约 `142 g` PLA）；
-   - A1 mini（`180×180 mm`）：分两盘导入 [`01_xgoduck_dock_base.stl`](3d_print/01_xgoduck_dock_base.stl) 与 [`02_xgoduck_v5_magnet_clip.stl`](3d_print/02_xgoduck_v5_magnet_clip.stl) + [`03_xgoduck_dock_apriltag_stand.stl`](3d_print/03_xgoduck_dock_apriltag_stand.stl)。
-2. **切片参数**：PLA、`0.20 mm` 标准层高、3 层墙、20% Gyroid 填充、**关闭支撑**（全免支撑设计）；底座可开启顶面熨烫降摩擦。
-3. **AprilTag 打印**：将 [`3d_print/apriltag_36h11_id0_black60mm_outer72mm.png`](3d_print/apriltag_36h11_id0_black60mm_outer72mm.png) 用 A4 纸 **100% 原尺寸**打印裁剪贴入立牌（黑边 `60.1 mm` / 外框 `72.1 mm`，视觉解算填 `tag_size_m = 0.060`）。
-4. **采购清单与电路安全**：详见 [`3d_print/BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md)（阶段 A 无电动作版约 ¥25–45；阶段 B 带电充电版须用 **BQ25792 真 Power-Path 小板 + 理想二极管防反灌保护**，严禁在原厂 V1.1 机械电源开关闭合时直充）。
+1. **v1.2 关键机械防坑设计（均经程序双项校验通过）**：
+   - **矮导轨防卡滞**：后部喇叭口导轨高度仅 **`20 mm`**（直段 `X=0..24 mm` 内宽 `±33 mm` 包住原厂 V5 下沿 `±29.9 mm`，`X=24..48 mm` 敞口至 `±56 mm`），与入坞后仰 15° 的 2 号背贴支架下沿（`30.8 mm`）保持 **`+10.8 mm`** 垂向净空，彻底杜绝导轨卡死；
+   - **上下排布双弹簧针 + 横向宽铜片（防反接）**：底座 `15°` 斜面设置上 `+` / 中 `41×8 mm` 镀锌钢吸合条 / 下 `-` 三层凹槽（中心高 `52.0 mm` 距床面），横向容差 **`±12 mm`**、垂向容差 **`±3.5 mm`**，绝不会因左右偏歪造成正负极短路反接；
+   - **Bambu Studio 切片**：A1 / P1S / X1C / X2D 直接拖入 [`3d_print/xgoduck_autodock_bambu_plate.3mf`](3d_print/xgoduck_autodock_bambu_plate.3mf)（PLA、`0.20 mm` 标准层高、3 层墙、20% Gyroid、免支撑，约 `138 g`）；A1 mini 分两盘导入 `.stl`。
+2. **AprilTag 打印**：将 [`3d_print/apriltag_36h11_id0_black60mm_outer72mm.png`](3d_print/apriltag_36h11_id0_black60mm_outer72mm.png) 用 A4 纸 **100% 原尺寸**打印裁剪贴入立牌（黑边 `60.1 mm` / 外框 `72.1 mm`，视觉解算填 `tag_size_m = 0.060`）。
+3. **无损电路接线与采购清单**：详见 [`3d_print/BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md)（阶段 A 无电动作 + `1 kΩ` 通断检测版约 ¥25–45；阶段 B 带电版优先选用**外置大功率 MOSFET ≥10 A 放电的 BQ24610 真 Power-Path 小板** + 理想二极管防反灌 + `PG/STAT` 3.3 V 入坞检测线）。
 
-![无损结构安装与阶段 B 电气接线示意图](docs/xgoduck_autodock_wiring_schematic.png)
+![v1.2 无损结构安装与阶段 B 电气接线示意图](docs/xgoduck_autodock_wiring_schematic.png)
 
 ---
 
-## 严格无作弊闭环评测结果（`real_sm_v2_121`）
+## 1:1 刚体底座严格基准评测（`rigid64_unseen_124`，192 轮全新未见种子）
 
-在**完全无倒车横向 `y_est` 真值**（纯 IMU 航向保持）、开启完整域随机化（DR）与传感器噪声、并加入 `2.0 s` 舵机完全卸力（`DISARM`）充电休眠条件下，配合完整真机状态机（转身前 `vy` 精对准 + v1.1 实体 `±26 mm` 喇叭口 + 超时自动重试最多 3 试 + 脱坞轻扭破磁）的 30 轮基准结果：
+测试条件：**完全移除虚拟顶罩与虚拟回正扭矩**、在 MuJoCo 中构建 1:1 v1.2 静态刚体底座（含 `2.0 mm` 导滑底板台阶、`15°` 斜塔、`20 mm` 矮导轨）及 `12 g` 2 号背贴支架刚体碰撞体、固定底座物理高度 `52.0 mm`、无倒车 `y_est` 真值、开启完整 DR + 传感器噪声、磁力随横向/垂向错位衰减、含 `2.0 s` 舵机完全卸力（`DISARM`），按**真实宽铜片电气导通判据**（`gap ≤ 3.5 mm, |dy| ≤ 12.0 mm, |dz| ≤ 3.5 mm`）在全新未见种子（`201 / 202 / 203`）上每组实测 **64 轮**：
 
-| 测试工况（30 轮，完整 DR + 噪声 + 2.0 s `DISARM`） | 入坞率（1试 → 2试 → 3试） | 撞线 `\|dy\|` P50/P90 | 滑入 `±10 mm` 中心槽 | `2.0 s DISARM` 零脱扣 | 破磁拉脱 / 脱出 | **全链路通过** |
+| 测试工况（每组 64 轮全新未见种子） | 电气导通入坞（1→2→3试） | 最终 `\|dy\|` P50 / 最大 | 最终 `\|dz\|` P50 / 最大 | `2.0 s DISARM` 零脱扣（最大沉降） | 破磁脱出 / 起立走离 | **全链路通过（95% Wilson CI）** |
 |---|---:|---:|---:|---:|---:|---:|
-| **`mu=0.25, 4 N, alpha=(0,0)`**（光面瓷砖） | `27 → 30 →` **30/30 (100%)** | `5.5 / 6.0 mm` | **30/30 (100%)** | **30/30** (`0.02 mm`) | **30/30 / 30/30** | **30/30 (100%)** |
-| **`mu=0.45, 4 N, alpha=(0,0)`**（PLA/木面） | `25 → 28 →` **29/30 (96.7%)** | `5.8 / 6.5 mm` | **29/30 (96.7%)** | **29/29** (`0.03 mm`) | **29/29** / 28/29 | **28/30 (93.3%)** |
-| **`mu=0.45, 6 N, alpha=(0,0)`**（强磁吸） | `23 → 27 →` **29/30 (96.7%)** | `6.0 / 6.6 mm` | **29/30 (96.7%)** | **29/29** (`0.02 mm`) | **29/29** / 26/29 | **26/30 (86.7%)** |
+| **`mu=0.45, 4 N`（PLA 打印底座，推荐）** | `47 → 60 →` **63/64 (98.4%)** | `3.7 / 4.7 mm` | `0.6 / 1.5 mm` | **63/63** (`0.05 mm`) | **63/63** / **63/63** | **63/64 (98.4%)** `[91.7%, 99.7%]` |
+| **`mu=0.25, 4 N`（极滑瓷砖）** | `42 → 53 →` **56/64 (87.5%)** | `4.5 / 7.3 mm` | `1.0 / 1.9 mm` | **56/56** (`0.39 mm`) | **56/56** / **56/56** | **56/64 (87.5%)** `[77.2%, 93.5%]` |
+| **`mu=0.45, 6 N`（PLA 强磁吸边界）** | `39 → 52 →` **60/64 (93.8%)** | `3.5 / 4.9 mm` | `0.4 / 1.3 mm` | **60/60** (`0.08 mm`) | 55/60 / **60/60** | **55/64 (85.9%)** `[75.4%, 92.4%]` |
+| **三组合计（192 轮未见样本）** | **179/192 (93.2%)** | `≤ 7.3 mm` | `≤ 1.9 mm` | **179/179 (100%)** | 174/179 / **179/179** | **174/192 (90.6%)** |
 
-> **关键结论与真机部署要点**：
-> 1. 三组 90 轮合计：入坞率 **`88/90 (97.8%)`**、破磁拉脱 **`88/88 (100%)`**、`2.0 s DISARM` 卸力零脱扣 **`88/88 (100%)`**（最大沉降 `0.02–0.03 mm`）、全链路通过率 **`84/90 (93.3%)`**；推荐的 `4 N` 组合分别达到 **`100%`**（光面瓷砖）与 **`93.3%`**（PLA）；
-> 2. 切到 `scoot_dock` / `scoot_undock` 时须将 `v0.3.10` 的动作 EMA 滤波设为 `(0.0, 0.0)`，脱坞前先跑 `0.5 s` 官方 `sitstand` 唤醒脉冲；
-> 3. 完整原始日志见 [`logs/real_sm_v2_121/`](logs/real_sm_v2_121/)（历史裸测消融基线归档于 [`logs/honest_119/`](logs/honest_119/) 与 [`logs/real_sm_120/`](logs/real_sm_120/)）。
+> **关键结论、部署要点与已知局限**：
+> 1. **推荐使用 PLA 底座（`mu ≈ 0.45`）配 `4–5 N` 磁吸力**：在 64 轮未见样本上，63/64 全部精准滑入 `±4.7 mm`、垂向 `≤ 1.5 mm`，卸力、脱坞与起立走离全部 100%，全链路达 **`98.4%`**；
+> 2. **无虚拟顶罩下脱坞偏航增至 `29.5°–38.4°`**，但所有 `4 N` 样本仍 **100%** 平稳脱出、起立并走离，无一例跌倒或撞底座；
+> 3. **部署须知**：切到 `scoot_dock` / `scoot_undock` 时将 `v0.3.10` 动作 EMA 设为 `(0.0, 0.0)`；脱坞前先跑 `0.5 s` 官方 `sitstand` 唤醒脉冲；
+> 4. **尚未覆盖的真机环节（须在真机联调阶段实测）**：① 仿真中 AprilTag 建模为加性位姿噪声，未模拟真实相机视场遮挡、运动模糊与检测延迟；② `runtime_parity_v0310.json` 的 `0.07–0.09 ms/步` 为 Windows x86 CPU 测得，尚未在 UNO Q 板载 ARM 上实测；③ 阶段 B 装电前须实测鸭子起身峰值电流并确认原装电池自带 2S 保护板。
 
 ---
 
