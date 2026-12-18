@@ -41,6 +41,8 @@
 3. **AprilTag 打印**：将 [`3d_print/apriltag_36h11_id0_black60mm_outer72mm.png`](3d_print/apriltag_36h11_id0_black60mm_outer72mm.png) 用 A4 纸 **100% 原尺寸**打印裁剪贴入立牌（黑边 `60.1 mm` / 外框 `72.1 mm`，视觉解算填 `tag_size_m = 0.060`）。
 4. **采购清单与电路安全**：详见 [`3d_print/BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md)（阶段 A 无电动作版约 ¥25–45；阶段 B 带电充电版须用 **BQ25792 真 Power-Path 小板 + 理想二极管防反灌保护**，严禁在原厂 V1.1 机械电源开关闭合时直充）。
 
+![无损结构安装与阶段 B 电气接线示意图](docs/xgoduck_autodock_wiring_schematic.png)
+
 ---
 
 ## 严格无作弊闭环评测结果（`real_sm_v2_121`）
