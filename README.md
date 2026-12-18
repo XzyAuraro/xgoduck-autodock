@@ -1,33 +1,66 @@
-# XGO Duck Autonomous Charging (`xgoduck-autodock`)
+# XGO Duck 自主磁吸充电（`xgoduck-autodock`）
 
-国产陆吾智能 **XGO Duck**（Arduino UNO Q + V1.1 扩展板 + 官方 V5 背部保护壳 + 15× 飞特 HLS1910 舵机 + `v0.3.10` 61D→14D 运行时）的**坐姿磁吸自主充电**全套工程包，移植并适配自开源社区 [`Vottivott/microduck-playground`](https://github.com/Vottivott/microduck-playground)（MicroDock v2/v3）。
+面向国产陆吾智能 **XGO Duck**（Arduino UNO Q + V1.1 扩展板 + 官方 V5 背部保护壳 + 15× 飞特 HLS1910 舵机 + `v0.3.10` 61D→14D 运行时）的**坐姿磁吸自主充电**全套工程包，移植并适配自开源社区 [`Vottivott/microduck-playground`](https://github.com/Vottivott/microduck-playground)（MicroDock v2 / v3）。
 
-![全链路闭环仿真关键帧](media/xgoduck_autodock_montage_4N.png)
+---
 
-## 目录导航
+## 完整端到端仿真演示（接近 → 转身 → 坐下 → 入坞充电 → 破磁脱坞 → 起立走离）
 
-| 目录 | 内容说明 |
+![国产 XGO Duck 自动入坞充电与起身离开完整闭环仿真（1.5× 速）](media/xgoduck_autodock_cycle_4N.gif)
+
+- **完整高清 25 fps 原视频（27.7 s，含 V5 后保护壳与 4 N 磁吸接触）**：[`media/xgoduck_autodock_cycle_4N.mp4`](media/xgoduck_autodock_cycle_4N.mp4)
+- **8 阶段关键帧总览**：
+
+![8 阶段关键帧总览](media/xgoduck_autodock_montage_4N.png)
+
+> 完整流程：① 官方 `walk` 视觉接近 → ② 原地转体 180° → ③ 官方 `sitstand` 平稳落坐 → ④ `xgoduck_scoot_dock.onnx` 坐姿倒车入坞（后靠 V5 壳形成稳定三点支撑，髋部远离硬限位）→ ⑤ 静止确认并舵机卸力（`DISARM`）充电休眠 → ⑥ `0.5 s` 官方 `sitstand` 唤醒回正 → ⑦ `xgoduck_scoot_undock.onnx` 破磁拉脱 `4–6 N` 磁铁并脱出 ≥70 mm → ⑧ 官方 `sitstand` 起立 + `walk` 走离。
+
+---
+
+## 仓库目录导航
+
+| 目录 | 说明 |
 |---|---|
 | [`3d_print/`](3d_print/) | **Bambu Studio 3D 打印图纸（v1.1 零干涉）**、整盘 `.3mf`、独立 `.stl`、600 DPI `AprilTag 36h11` 标定图与采购清单 [`BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md) |
-| [`models/`](models/) | 训练完成的 61D→14D ONNX 策略：`xgoduck_scoot_dock.onnx`（入坞+停靠）与 `xgoduck_scoot_undock.onnx`（抗 4–6 N 磁吸脱坞）、`MANIFEST.json` 与 `v0.3.10` 接口核验记录 |
+| [`models/`](models/) | 训练完成的 61D→14D ONNX 策略：`xgoduck_scoot_dock.onnx`（入坞+停靠）与 `xgoduck_scoot_undock.onnx`（抗 4–6 N 磁吸脱坞）、[`MANIFEST.json`](models/MANIFEST.json) 与 `v0.3.10` 接口核验记录 |
 | [`docs/`](docs/) | [`20261218_xgoduck_autodock_training_results.md`](docs/20261218_xgoduck_autodock_training_results.md)（训练与严格无作弊基准报告）与 [`README_部署与实体底座建议.md`](docs/README_部署与实体底座建议.md)（状态机与电路安全红线） |
-| [`code/`](code/) | 完整可复现代码：CAD/AprilTag 参数化生成脚本、严格闭环评测脚本、V5 保护壳对齐模块、强化学习任务环境（`code/env/`）与运行时兼容核验脚本 |
-| [`media/`](media/) | 25 fps 端到端闭环仿真视频（`xgoduck_autodock_cycle_4N.mp4`）与 8 阶段关键帧总览图 |
-| [`logs/`](logs/) | 全量评测 JSON 原始日志（含最新严格无作弊 + 完整 DR + `2.0 s DISARM` + EMA 对比基准 [`logs/honest_119/`](logs/honest_119/)） |
+| [`code/`](code/) | 完整可复现源码：参数化 CAD/AprilTag 生成脚本、严格无作弊闭环评测脚本、V5 外壳配准模块、强化学习任务环境（`code/env/`）与运行时兼容核验脚本 |
+| [`media/`](media/) | 完整闭环仿真视频（`.mp4`）、README 动图（`.gif`）与 8 阶段关键帧拼图 |
+| [`logs/`](logs/) | 全量评测 JSON 原始日志（含严格无作弊 + 完整 DR + `2.0 s DISARM` + EMA 对比基准 [`logs/honest_119/`](logs/honest_119/)） |
 
-## 3D 打印快速上手（Bambu Studio）
+---
 
-1. 将 [`3d_print/xgoduck_autodock_bambu_plate.3mf`](3d_print/xgoduck_autodock_bambu_plate.3mf) 直接拖入 Bambu Studio（A1 / P1S / X1C `256×256` 单盘直打；A1 mini 分两盘导入 `.stl`）。
-2. 使用 PLA、`0.20 mm` 层高、3 层墙、20% Gyroid 填充、**关闭支撑**（全部零件已按免支撑设计）。
-3. 将 [`3d_print/apriltag_36h11_id0_black60mm_outer72mm.png`](3d_print/apriltag_36h11_id0_black60mm_outer72mm.png) 用 A4 纸 **100% 原尺寸**打印裁剪贴入立牌，视觉程序设置 `tag_size_m = 0.060`。
-4. 完整采购清单（含阶段 A 无电动作版 ¥25–45 与阶段 B 带电安全版 Power-Path + 防反灌电路）见 [`3d_print/BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md)。
+## 3D 打印底座与采购快速上手（v1.1 零干涉）
 
-## 关键基准指标（`honest_119`：无倒车横向真值、完整 DR + 噪声、2.0 s 卸力休眠）
+![XGO-Dock v1.1 CAD 预览与 Bambu 整盘排布](3d_print/xgoduck_dock_cad_preview.png)
 
-| 工况 | `±22 mm` 入坞 | `2.0 s DISARM` 零脱扣（最大沉降） | 入坞后拉脱/脱出 | 全链路一次通过 |
-|---|---:|---:|---:|---:|
-| `mu=0.25, 4 N, alpha=(0,0)` | 23/30 (76.7%) | 23/23 (`0.02 mm`) | **23/23 (100%)** | 23/30 (76.7%) |
-| `mu=0.45, 4 N, alpha=(0,0)` | 21/30 (70.0%) | 21/21 (`0.02 mm`) | **21/21 (100%)** | 21/30 (70.0%) |
-| `mu=0.45, 6 N, alpha=(0,0)` | 16/30 (53.3%) | 16/16 (`0.02 mm`) | **15/16 (93.8%)** | 15/30 (50.0%) |
+1. **Bambu Studio 一键导入**：
+   - A1 / P1S / X1C（`256×256 mm`）：直接拖入 [`3d_print/xgoduck_autodock_bambu_plate.3mf`](3d_print/xgoduck_autodock_bambu_plate.3mf) 单盘打印（约 `142 g` PLA）；
+   - A1 mini（`180×180 mm`）：分两盘导入 [`01_xgoduck_dock_base.stl`](3d_print/01_xgoduck_dock_base.stl) 与 [`02_xgoduck_v5_magnet_clip.stl`](3d_print/02_xgoduck_v5_magnet_clip.stl) + [`03_xgoduck_dock_apriltag_stand.stl`](3d_print/03_xgoduck_dock_apriltag_stand.stl)。
+2. **切片参数**：PLA、`0.20 mm` 标准层高、3 层墙、20% Gyroid 填充、**关闭支撑**（全免支撑设计）；底座可开启顶面熨烫降摩擦。
+3. **AprilTag 打印**：将 [`3d_print/apriltag_36h11_id0_black60mm_outer72mm.png`](3d_print/apriltag_36h11_id0_black60mm_outer72mm.png) 用 A4 纸 **100% 原尺寸**打印裁剪贴入立牌（黑边 `60.1 mm` / 外框 `72.1 mm`，视觉解算填 `tag_size_m = 0.060`）。
+4. **采购清单与电路安全**：详见 [`3d_print/BOM_采购清单与打印指南.md`](3d_print/BOM_采购清单与打印指南.md)（阶段 A 无电动作版约 ¥25–45；阶段 B 带电充电版须用 **BQ25792 真 Power-Path 小板 + 理想二极管防反灌保护**，严禁在原厂 V1.1 机械电源开关闭合时直充）。
 
-> **真机部署要点**：切到 `scoot` 模式时将 `v0.3.10` 动作 EMA 滤波设为 `(0.0, 0.0)`；脱坞前先跑 `0.5 s` 官方 `sitstand` 唤醒脉冲；上层状态机加入“倒车 `2.0 s` 未充上电 → 起立前走 `25 cm` 重新对准 AprilTag 重试”即可将整体入坞成功率推升至 `> 95%`。
+---
+
+## 严格无作弊闭环评测结果（`honest_119`）
+
+在移除倒车阶段横向 `y_est` 真值（纯 IMU 航向保持）、开启完整域随机化（DR）与传感器噪声、并加入 `2.0 s` 舵机完全卸力（`DISARM`）充电休眠后的 30 轮基准结果：
+
+| 测试工况 | `±22 mm` 入坞 | 撞线 `\|dz\|` P90 | `2.0 s DISARM` 零脱扣（最大沉降） | 入坞后拉脱/脱出 | 全链路一次通过 |
+|---|---:|---:|---:|---:|---:|
+| **`mu=0.25, 4 N, alpha=(0,0)`**（光面瓷砖） | 23/30 (76.7%) | `1.0 mm` | **23/23** (`0.02 mm`) | **23/23 (100%)** | 23/30 (76.7%) |
+| **`mu=0.45, 4 N, alpha=(0,0)`**（PLA/木面） | 21/30 (70.0%) | `0.8 mm` | **21/21** (`0.02 mm`) | **21/21 (100%)** | 21/30 (70.0%) |
+| **`mu=0.45, 6 N, alpha=(0,0)`**（强磁吸） | 16/30 (53.3%) | `0.6 mm` | **16/16** (`0.02 mm`) | **15/16 (93.8%)** | 15/30 (50.0%) |
+| `mu=0.45, 4 N, EMA=(0.35,0.45)`（官方默认滤波） | 19/30 (63.3%) | `0.8 mm` | **19/19** (`0.02 mm`) | 17/19 (89.5%) | 17/30 (56.7%) |
+
+> **关键结论与真机部署要点**：
+> 1. 策略本体的坐姿倒车、卸力休眠（沉降仅 `0.02 mm`）、破磁脱坞与起立走离在完整 DR 下高度稳健（`4 N` 入坞后 **100%**）；
+> 2. 切到 `scoot_dock` / `scoot_undock` 时须将 `v0.3.10` 的动作 EMA 滤波设为 `(0.0, 0.0)`，脱坞前先跑 `0.5 s` 官方 `sitstand` 唤醒脉冲；
+> 3. 开环转身 180° + 落坐带来的横向随机漂移（`std ≈ 20–26 mm`）通过 **v1.1 `±26 mm` 物理短喇叭口 + 上层状态机超时自动重试**（倒车 `2.0 s` 未检测到外电则起立前走 `25 cm` 重看 AprilTag 重试）即可将整体入坞率提升至 `> 95%`。
+
+---
+
+## 致谢
+
+本项目坐姿入坞/脱坞训练思路与状态机框架参考自开源社区 [`Vottivott/microduck-playground`](https://github.com/Vottivott/microduck-playground)（Apache-2.0），基础模型与运行时基于国产陆吾智能官方 [`LuwuDynamics/xgoduck_rl`](https://github.com/LuwuDynamics/xgoduck_rl) 与 `v0.3.10` 固件。
