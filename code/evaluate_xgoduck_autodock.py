@@ -579,15 +579,15 @@ def run_closed_loop(
                 break
 
             if attempt > 1:
-                # Retry recovery for unlatched envs: stand up -> walk out to x>=0.38 -> turn to face dock (pi)
+                # Retry recovery for unlatched envs: stand up -> walk out to x>=0.45 -> turn to face dock (pi)
                 clear_wrench()
                 for _ in range(160):
                     step_mixed(sit_actor, zeros, zeros, zeros)
                 walked_out = connected.clone()
-                for _ in range(140):
+                for _ in range(180):
                     m = _trunk_metrics(env)
                     x_est = m["pos"][:, 0] + nx_t
-                    walked_out |= (x_est >= 0.38)
+                    walked_out |= (x_est >= 0.45)
                     if bool(walked_out.all()):
                         break
                     yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
@@ -597,11 +597,11 @@ def run_closed_loop(
                     step_mixed(walk_actor, vx_r, zeros, wz_r)
                 # Turn 180 deg back to face dock (yaw = pi)
                 faced = connected.clone()
-                for _ in range(280):
+                for _ in range(300):
                     m = _trunk_metrics(env)
                     yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
                     err_f = wrap_to_pi(math.pi - yaw_est)
-                    faced |= err_f.abs() < math.radians(6.0)
+                    faced |= err_f.abs() < math.radians(5.0)
                     if bool(faced.all()):
                         break
                     wz_r = torch.where(faced, zeros, torch.where(err_f.abs() > math.radians(15.0), err_f.sign() * 0.85, (2.2 * err_f).clamp(-0.55, 0.55)))
@@ -631,7 +631,7 @@ def run_closed_loop(
             # Optional Phase 1b: Closed-loop AprilTag vy lateral fine alignment (while facing dock!)
             if fine_align:
                 aligned = connected.clone()
-                for _ in range(150):  # up to 3.0 s
+                for _ in range(350):  # up to 7.0 s so retry envs genuinely converge to +-5 mm
                     m = _trunk_metrics(env)
                     x_est = m["pos"][:, 0] + nx_t
                     y_est = m["pos"][:, 1] + ny_t
@@ -643,9 +643,9 @@ def run_closed_loop(
                     if bool(aligned.all()):
                         break
                     # Facing -X (yaw ~ pi): body +X is -X_world, body +Y is -Y_world
-                    vx_f = torch.where(aligned, zeros, (1.2 * ex).clamp(-0.08, 0.08))
-                    vy_f = torch.where(aligned, zeros, (1.8 * ey).clamp(-0.09, 0.09))
-                    wz_f = torch.where(aligned, zeros, (2.0 * eyaw).clamp(-0.50, 0.50))
+                    vx_f = torch.where(aligned, zeros, (1.4 * ex).clamp(-0.10, 0.10))
+                    vy_f = torch.where(aligned, zeros, (2.2 * ey).clamp(-0.14, 0.14))
+                    wz_f = torch.where(aligned, zeros, (2.2 * eyaw).clamp(-0.55, 0.55))
                     step_mixed(walk_actor, vx_f, vy_f, wz_f)
                     record("2b. Fine Align (vy)", f"walk.onnx | ey={float(ey[0])*1000:+.1f}mm")
 
@@ -827,6 +827,12 @@ def run_closed_loop(
             err_yaw = wrap_to_pi(yaw0_actual - m["yaw_rad"])
             vx = torch.where(out_done, zeros, torch.full_like(zeros, 0.05))
             wz = torch.where(out_done, zeros, (1.5 * err_yaw).clamp(-0.30, 0.30))
+            # Realistic undock-pop fallback: if still magnetically stuck after 2.0 s, add gentle yaw wiggle to peel magnet
+            if k >= 100 and k < 220:
+                stuck_mag = connected & ~released
+                if bool(stuck_mag.any()):
+                    wiggle = 0.25 if ((k // 25) % 2 == 0) else -0.25
+                    wz = torch.where(stuck_mag, torch.full_like(wz, wiggle), wz)
             _set_cmd(env, vx, zeros, wz)
             scoot_step(undock_actor)
             dyaw_deg = torch.rad2deg(wrap_to_pi(m["yaw_rad"] - yaw0_actual).abs()).cpu().numpy()
