@@ -348,6 +348,9 @@ def run_closed_loop(
     realistic_dr: bool = True,
     scoot_alpha_leg: float = 0.0,
     scoot_alpha_head: float = 0.0,
+    fine_align: bool = False,
+    funnel_walls: bool = False,
+    max_attempts: int = 1,
     save_video: Path | None = None,
     save_montage: Path | None = None,
 ) -> dict:
@@ -484,8 +487,33 @@ def run_closed_loop(
         f_top = torch.zeros_like(p)
         f_top[:, 2] = -(3000.0 * pen + 40.0 * v[:, 2].clamp(min=0.0) * (pen > 0).float())
 
-        force = f_port + f_top
-        torque = torch.cross(port - com, f_port, dim=-1) + torch.cross(top - com, f_top, dim=-1)
+        # Optional v1.1 physical rear centering funnel walls (X in [-2, 36] mm, port clearance 3 -> 26 mm)
+        f_funnel = torch.zeros_like(p)
+        if funnel_walls and (not latched_mode):
+            in_x = active_mask & (gap_mm >= -2.0) & (gap_mm <= 36.0)
+            y_clear_mm = 3.0 + (26.0 - 3.0) * (gap_mm / 36.0).clamp(0.0, 1.0)
+            # Only contact inside the funnel mouth (|y| <= 30 mm); outside hits front face / misses
+            hit_wall = in_x & (dy_mm > y_clear_mm) & (dy_mm <= 30.0) & (dz_mm <= 20.0)
+            if bool(hit_wall.any()):
+                # Wall slope angle: atan(23 / 36) = 32.57 deg -> sin=0.5383, cos=0.8427
+                sin_t, cos_t = 0.5383, 0.8427
+                sgn_y = torch.where(rel[:, 1] >= 0.0, ones, -ones)
+                # Inward normal pointing (+X_world, -sgn_y * Y_world)
+                nx_w = torch.full_like(gap_mm, sin_t)
+                ny_w = -sgn_y * cos_t
+                pen_n = ((dy_mm - y_clear_mm) * 1e-3) * cos_t
+                v_n = v[:, 0] * nx_w + v[:, 1] * ny_w
+                f_n = (1200.0 * pen_n - 15.0 * v_n).clamp(0.0, 18.0) * hit_wall.float()
+                # Tangential Coulomb friction opposing motion along the slope (mu_wall = 0.25)
+                tx_w = -cos_t
+                ty_w = -sgn_y * sin_t
+                v_t = v[:, 0] * tx_w + v[:, 1] * ty_w
+                f_t = -0.25 * f_n * torch.tanh(v_t / 0.015)
+                f_funnel[:, 0] = f_n * nx_w + f_t * tx_w
+                f_funnel[:, 1] = f_n * ny_w + f_t * ty_w
+
+        force = f_port + f_top + f_funnel
+        torque = torch.cross(port - com, f_port + f_funnel, dim=-1) + torch.cross(top - com, f_top, dim=-1)
         x_w = quat_apply(q, torch.tensor((1.0, 0.0, 0.0), device=dev, dtype=p.dtype).expand_as(p))
         dyaw = wrap_to_pi(torch.atan2(x_w[:, 1], x_w[:, 0]) - yaw0_dock)
         torque[:, 2] += microduck_mdp.hood_yaw_torque(dyaw, wz, gap_mm, k=k_yaw, c=0.03) * under.float()
@@ -502,133 +530,215 @@ def run_closed_loop(
             env.step(walk_actor(env.observation_manager.compute_group("actor")))
             record("1. Look & Align", "walk.onnx | cmd=(0,0,0)")
 
-        # Phase 1: Walk approach toward dock axis until x_est <= xturn (0.235 m).
-        # Aim yaim=+22 mm to compensate the measured -22 mm lateral shift of official walk-turn + sitstand.
         xturn = 0.235
         yaim = 0.022
         sit_yaw_comp = math.radians(3.5)
-        arrived = torch.zeros(num_trials, dtype=torch.bool, device=dev)
-        for _ in range(300):
-            m = _trunk_metrics(env)
-            x_est = m["pos"][:, 0] + nx_t
-            y_est = m["pos"][:, 1] + ny_t
-            yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
-            arrived |= x_est <= xturn
-            if bool(arrived.all()):
-                break
-            des_yaw = torch.atan2(-(y_est - yaim), torch.full_like(y_est, -0.18))
-            err_yaw = wrap_to_pi(des_yaw - yaw_est)
-            vx = torch.where(arrived, zeros, torch.full_like(zeros, 0.22))
-            wz = torch.where(arrived, zeros, (1.5 * err_yaw).clamp(-0.6, 0.6))
-            _set_cmd(env, vx, zeros, wz)
-            env.step(walk_actor(env.observation_manager.compute_group("actor")))
-            record("2. Walk Approach", f"walk.onnx | x={float(m['pos'][0,0])*1000:.0f}mm")
 
-        for _ in range(20):
-            _set_cmd(env, zeros, zeros, zeros)
-            env.step(walk_actor(env.observation_manager.compute_group("actor")))
-            record("2. Walk Approach", "walk.onnx | stop")
-
-        # Phase 2: Turn 180 deg in place to face +X (yaw = +sit_yaw_comp, back toward dock at x=0)
-        turned = torch.zeros(num_trials, dtype=torch.bool, device=dev)
-        for _ in range(400):
-            m = _trunk_metrics(env)
-            yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
-            err = wrap_to_pi(sit_yaw_comp - yaw_est)
-            turned |= err.abs() < math.radians(3.0)
-            if bool(turned.all()):
-                break
-            wz = torch.where(
-                turned,
-                zeros,
-                torch.where(err.abs() > math.radians(15.0), err.sign() * 0.85, (2.2 * err).clamp(-0.55, 0.55)),
-            )
-            _set_cmd(env, zeros, zeros, wz)
-            env.step(walk_actor(env.observation_manager.compute_group("actor")))
-            record("3. Turn 180 deg", f"walk.onnx | yaw={math.degrees(float(m['yaw_rad'][0])):+.1f}deg")
-
-        for _ in range(25):
-            _set_cmd(env, zeros, zeros, zeros)
-            env.step(walk_actor(env.observation_manager.compute_group("actor")))
-            record("3. Turn 180 deg", "walk.onnx | settle")
-
-        m_after_turn = _trunk_metrics(env)
-
-        # Phase 3: Sit down with official xgoduck_sitstand.onnx
-        for k in range(175):
-            _set_cmd(env, ones, zeros, zeros)
-            env.step(sit_actor(env.observation_manager.compute_group("actor")))
-            if k % 2 == 0 or record_video:
-                m = _trunk_metrics(env)
-                record("4. Sit Down", f"sitstand.onnx | z={float(m['pos'][0,2])*1000:.1f}mm")
-
-        # Measure the docking policy's steady-state seated port height on a quick zero-cmd probe
-        # (matches Vottivott's dock calibration z0=62 mm for MicroDock v2, reported explicitly).
-        m_after_sit = _trunk_metrics(env)
-        sat_z_mm = (m_after_sit["pos"][:, 2] * 1000.0).cpu().numpy()
-        sat_x_mm = (m_after_sit["pos"][:, 0] * 1000.0).cpu().numpy()
-        sat_y_mm = (m_after_sit["pos"][:, 1] * 1000.0).cpu().numpy()
-        sat_yaw_deg = torch.rad2deg(m_after_sit["yaw_rad"]).cpu().numpy()
-
-        # Phase 4a: Handover settle on dock_onnx (0.5 s) so trunk settles into its scooting pitch
-        act_filt.copy_(env.action_manager._prev_action if hasattr(env.action_manager, "_prev_action") else 0.0)
-        for _ in range(25):
-            _set_cmd(env, zeros, zeros, zeros)
-            scoot_step(dock_actor)
-            record("5. Scoot Back-In", "scoot_dock.onnx | handover")
-
-        m_handover = _trunk_metrics(env)
-        dock_port_z = float(m_handover["port"][:, 2].median().item())
-        port_z_std_mm = float(m_handover["port"][:, 2].std().item() * 1000.0) if num_trials > 1 else 0.0
-        z0_hood_val = float(m_handover["pos"][:, 2].median().item())
-
+        connected = torch.zeros(num_trials, dtype=torch.bool, device=dev)
+        con_step = np.full(num_trials, -1, dtype=np.int32)
+        dock_attempt = np.zeros(num_trials, dtype=np.int32)
+        dock_hip_margin = np.full(num_trials, 999.0, dtype=np.float32)
+        dock_max_tilt = np.zeros(num_trials, dtype=np.float32)
+        cross_dy_mm = np.full(num_trials, np.nan, dtype=np.float32)
+        cross_dz_mm = np.full(num_trials, np.nan, dtype=np.float32)
+        crossed_x = np.zeros(num_trials, dtype=bool)
+        dock_port_z = 0.0515
+        port_z_std_mm = 0.0
+        z0_hood_val = 0.0788
         dock_anchor = torch.zeros((num_trials, 3), device=dev, dtype=torch.float32)
         dock_anchor[:, 0] = DOCK_PORT_WORLD_X
         dock_anchor[:, 1] = DOCK_PORT_WORLD_Y
         dock_anchor[:, 2] = dock_port_z
         z0_hood = torch.full((num_trials,), z0_hood_val, device=dev, dtype=torch.float32)
         yaw0_dock = torch.zeros(num_trials, device=dev, dtype=torch.float32)
+        sat_z_mm = np.zeros(num_trials, dtype=np.float32)
+        sat_x_mm = np.zeros(num_trials, dtype=np.float32)
+        sat_y_mm = np.zeros(num_trials, dtype=np.float32)
+        sat_yaw_deg = np.zeros(num_trials, dtype=np.float32)
 
-        connected = torch.zeros(num_trials, dtype=torch.bool, device=dev)
-        con_step = np.full(num_trials, -1, dtype=np.int32)
-        dock_hip_margin = np.full(num_trials, 999.0, dtype=np.float32)
-        dock_max_tilt = np.zeros(num_trials, dtype=np.float32)
-        # Track port (dy, dz) at exact moment trunk port crosses x = 0 (unassisted lateral spread!)
-        cross_dy_mm = np.full(num_trials, np.nan, dtype=np.float32)
-        cross_dz_mm = np.full(num_trials, np.nan, dtype=np.float32)
-        crossed_x = np.zeros(num_trials, dtype=bool)
+        def step_mixed(active_actor, vx_a, vy_a, wz_a, use_scoot_for_active: bool = False):
+            """Step active (~connected) envs with active_actor while holding already-connected envs parked."""
+            if not bool(connected.any()):
+                _set_cmd(env, vx_a, vy_a, wz_a)
+                if use_scoot_for_active:
+                    scoot_step(active_actor)
+                else:
+                    env.step(active_actor(env.observation_manager.compute_group("actor")))
+                return
+            apply_dock_forces(connected, dock_anchor, z0_hood, yaw0_dock, fmax_N=mag_N, k_yaw=2.0, latched_mode=True)
+            _set_cmd(env, torch.where(connected, zeros, vx_a), torch.where(connected, zeros, vy_a), torch.where(connected, zeros, wz_a))
+            obs_m = env.observation_manager.compute_group("actor")
+            a_act = active_actor(obs_m)
+            a_park = dock_actor(obs_m)
+            a_mix = torch.where(connected[:, None], a_park, a_act)
+            env.step(a_mix)
 
-        for k in range(500):  # up to 10 s
-            m = _trunk_metrics(env)
-            rel_mm = (m["port"] - dock_anchor) * 1000.0
-            rel_np = rel_mm.cpu().numpy()
-            for idx in range(num_trials):
-                if not crossed_x[idx] and rel_np[idx, 0] <= LATCH_DX_MM:
-                    crossed_x[idx] = True
-                    cross_dy_mm[idx] = rel_np[idx, 1]
-                    cross_dz_mm[idx] = rel_np[idx, 2]
-            in_latch = (rel_mm[:, 0] <= LATCH_DX_MM) & (rel_mm[:, 0] >= -10.0) & (rel_mm[:, 1].abs() <= LATCH_DY_MM) & (rel_mm[:, 2].abs() <= LATCH_DZ_MM)
-            newly = in_latch & ~connected
-            if bool(newly.any()):
-                for idx in torch.where(newly)[0].tolist():
-                    con_step[idx] = k
-            connected |= in_latch
-            if bool(connected.all()):
+        for attempt in range(1, max_attempts + 1):
+            active = ~connected
+            if not bool(active.any()):
                 break
 
-            # HONEST SENSOR MODEL (no ground-truth y_est!): heading-hold ONLY from IMU yaw + tag yaw error,
-            # identical to Vottivott docking_seated.py (camera faces away from dock while backing in).
-            yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
-            err_yaw = wrap_to_pi(-yaw_est)
-            vx = torch.where(connected, zeros, torch.full_like(zeros, -0.05))
-            wz = torch.where(connected, zeros, (1.8 * err_yaw).clamp(-0.30, 0.30))
-            apply_dock_forces(ones.bool(), dock_anchor, z0_hood, yaw0_dock, fmax_N=mag_N, k_yaw=0.0)
-            _set_cmd(env, vx, zeros, wz)
-            scoot_step(dock_actor)
-            dock_max_tilt = np.maximum(dock_max_tilt, m["tilt_deg"].cpu().numpy())
-            if k % 5 == 0:
-                dock_hip_margin = np.minimum(dock_hip_margin, _hip_margin_deg(env))
-            record("5. Scoot Back-In", f"scoot_dock.onnx | gap={float(rel_mm[0,0]):+.1f}mm y={float(rel_mm[0,1]):+.1f}mm")
+            if attempt > 1:
+                # Retry recovery for unlatched envs: stand up -> walk out to x>=0.38 -> turn to face dock (pi)
+                clear_wrench()
+                for _ in range(160):
+                    step_mixed(sit_actor, zeros, zeros, zeros)
+                walked_out = connected.clone()
+                for _ in range(140):
+                    m = _trunk_metrics(env)
+                    x_est = m["pos"][:, 0] + nx_t
+                    walked_out |= (x_est >= 0.38)
+                    if bool(walked_out.all()):
+                        break
+                    yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
+                    err_yaw = wrap_to_pi(-yaw_est)
+                    vx_r = torch.where(walked_out, zeros, torch.full_like(zeros, 0.22))
+                    wz_r = torch.where(walked_out, zeros, (1.5 * err_yaw).clamp(-0.5, 0.5))
+                    step_mixed(walk_actor, vx_r, zeros, wz_r)
+                # Turn 180 deg back to face dock (yaw = pi)
+                faced = connected.clone()
+                for _ in range(280):
+                    m = _trunk_metrics(env)
+                    yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
+                    err_f = wrap_to_pi(math.pi - yaw_est)
+                    faced |= err_f.abs() < math.radians(6.0)
+                    if bool(faced.all()):
+                        break
+                    wz_r = torch.where(faced, zeros, torch.where(err_f.abs() > math.radians(15.0), err_f.sign() * 0.85, (2.2 * err_f).clamp(-0.55, 0.55)))
+                    step_mixed(walk_actor, zeros, zeros, wz_r)
+                # Fresh AprilTag observation noise on new approach
+                nx_t = torch.tensor(rng.normal(0.0, 0.008 * noise_scale, num_trials), device=dev, dtype=torch.float32)
+                ny_t = torch.tensor(rng.normal(0.0, 0.004 * noise_scale, num_trials), device=dev, dtype=torch.float32)
+                nyaw_t = torch.tensor(np.deg2rad(rng.normal(0.0, 1.5 * noise_scale, num_trials)), device=dev, dtype=torch.float32)
+
+            # Phase 1: Walk approach toward dock axis until x_est <= xturn (0.235 m).
+            arrived = connected.clone()
+            for _ in range(300):
+                m = _trunk_metrics(env)
+                x_est = m["pos"][:, 0] + nx_t
+                y_est = m["pos"][:, 1] + ny_t
+                yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
+                arrived |= x_est <= xturn
+                if bool(arrived.all()):
+                    break
+                des_yaw = torch.atan2(-(y_est - yaim), torch.full_like(y_est, -0.18))
+                err_yaw = wrap_to_pi(des_yaw - yaw_est)
+                vx = torch.where(arrived, zeros, torch.full_like(zeros, 0.22))
+                wz = torch.where(arrived, zeros, (1.5 * err_yaw).clamp(-0.6, 0.6))
+                step_mixed(walk_actor, vx, zeros, wz)
+                record("2. Walk Approach", f"walk.onnx | x={float(m['pos'][0,0])*1000:.0f}mm")
+
+            # Optional Phase 1b: Closed-loop AprilTag vy lateral fine alignment (while facing dock!)
+            if fine_align:
+                aligned = connected.clone()
+                for _ in range(150):  # up to 3.0 s
+                    m = _trunk_metrics(env)
+                    x_est = m["pos"][:, 0] + nx_t
+                    y_est = m["pos"][:, 1] + ny_t
+                    yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
+                    ex = x_est - xturn
+                    ey = y_est - yaim
+                    eyaw = wrap_to_pi(math.pi - yaw_est)
+                    aligned |= (ey.abs() <= 0.005) & (ex.abs() <= 0.015) & (eyaw.abs() <= math.radians(3.0))
+                    if bool(aligned.all()):
+                        break
+                    # Facing -X (yaw ~ pi): body +X is -X_world, body +Y is -Y_world
+                    vx_f = torch.where(aligned, zeros, (1.2 * ex).clamp(-0.08, 0.08))
+                    vy_f = torch.where(aligned, zeros, (1.8 * ey).clamp(-0.09, 0.09))
+                    wz_f = torch.where(aligned, zeros, (2.0 * eyaw).clamp(-0.50, 0.50))
+                    step_mixed(walk_actor, vx_f, vy_f, wz_f)
+                    record("2b. Fine Align (vy)", f"walk.onnx | ey={float(ey[0])*1000:+.1f}mm")
+
+            for _ in range(20):
+                step_mixed(walk_actor, zeros, zeros, zeros)
+                record("2. Walk Approach", "walk.onnx | stop")
+
+            # Phase 2: Turn 180 deg in place to face +X (yaw = +sit_yaw_comp, back toward dock at x=0)
+            turned = connected.clone()
+            for _ in range(400):
+                m = _trunk_metrics(env)
+                yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
+                err = wrap_to_pi(sit_yaw_comp - yaw_est)
+                turned |= err.abs() < math.radians(3.0)
+                if bool(turned.all()):
+                    break
+                wz = torch.where(
+                    turned,
+                    zeros,
+                    torch.where(err.abs() > math.radians(15.0), err.sign() * 0.85, (2.2 * err).clamp(-0.55, 0.55)),
+                )
+                step_mixed(walk_actor, zeros, zeros, wz)
+                record("3. Turn 180 deg", f"walk.onnx | yaw={math.degrees(float(m['yaw_rad'][0])):+.1f}deg")
+
+            for _ in range(25):
+                step_mixed(walk_actor, zeros, zeros, zeros)
+                record("3. Turn 180 deg", "walk.onnx | settle")
+
+            # Phase 3: Sit down with official xgoduck_sitstand.onnx
+            for k in range(175):
+                step_mixed(sit_actor, ones, zeros, zeros)
+                if k % 2 == 0 or record_video:
+                    m = _trunk_metrics(env)
+                    record("4. Sit Down", f"sitstand.onnx | z={float(m['pos'][0,2])*1000:.1f}mm")
+
+            m_after_sit = _trunk_metrics(env)
+            if attempt == 1:
+                sat_z_mm = (m_after_sit["pos"][:, 2] * 1000.0).cpu().numpy()
+                sat_x_mm = (m_after_sit["pos"][:, 0] * 1000.0).cpu().numpy()
+                sat_y_mm = (m_after_sit["pos"][:, 1] * 1000.0).cpu().numpy()
+                sat_yaw_deg = torch.rad2deg(m_after_sit["yaw_rad"]).cpu().numpy()
+
+            # Phase 4a: Handover settle on dock_onnx (0.5 s) so trunk settles into its scooting pitch
+            act_filt.copy_(env.action_manager._prev_action if hasattr(env.action_manager, "_prev_action") else 0.0)
+            for _ in range(25):
+                step_mixed(dock_actor, zeros, zeros, zeros, use_scoot_for_active=True)
+                record("5. Scoot Back-In", "scoot_dock.onnx | handover")
+
+            if attempt == 1:
+                m_handover = _trunk_metrics(env)
+                dock_port_z = float(m_handover["port"][:, 2].median().item())
+                port_z_std_mm = float(m_handover["port"][:, 2].std().item() * 1000.0) if num_trials > 1 else 0.0
+                z0_hood_val = float(m_handover["pos"][:, 2].median().item())
+                dock_anchor[:, 2] = dock_port_z
+                z0_hood.fill_(z0_hood_val)
+
+            # Reset crossed_x tracking for unlatched envs on this attempt
+            for idx in range(num_trials):
+                if not bool(connected[idx]):
+                    crossed_x[idx] = False
+
+            back_steps = 200 if (max_attempts > 1 and attempt < max_attempts) else 500
+            for k in range(back_steps):
+                m = _trunk_metrics(env)
+                rel_mm = (m["port"] - dock_anchor) * 1000.0
+                rel_np = rel_mm.cpu().numpy()
+                for idx in range(num_trials):
+                    if (not bool(connected[idx])) and (not crossed_x[idx]) and rel_np[idx, 0] <= LATCH_DX_MM:
+                        crossed_x[idx] = True
+                        cross_dy_mm[idx] = rel_np[idx, 1]
+                        cross_dz_mm[idx] = rel_np[idx, 2]
+                in_latch = (rel_mm[:, 0] <= LATCH_DX_MM) & (rel_mm[:, 0] >= -10.0) & (rel_mm[:, 1].abs() <= LATCH_DY_MM) & (rel_mm[:, 2].abs() <= LATCH_DZ_MM)
+                newly = in_latch & ~connected
+                if bool(newly.any()):
+                    for idx in torch.where(newly)[0].tolist():
+                        con_step[idx] = k
+                        dock_attempt[idx] = attempt
+                connected |= in_latch
+                if bool(connected.all()):
+                    break
+
+                # HONEST SENSOR MODEL (no ground-truth y_est!): heading-hold ONLY from IMU yaw + tag yaw error.
+                yaw_est = wrap_to_pi(m["yaw_rad"] + nyaw_t)
+                err_yaw = wrap_to_pi(-yaw_est)
+                vx = torch.where(connected, zeros, torch.full_like(zeros, -0.05))
+                wz = torch.where(connected, zeros, (1.8 * err_yaw).clamp(-0.30, 0.30))
+                apply_dock_forces(ones.bool(), dock_anchor, z0_hood, yaw0_dock, fmax_N=mag_N, k_yaw=0.0)
+                _set_cmd(env, vx, zeros, wz)
+                scoot_step(dock_actor)
+                dock_max_tilt = np.maximum(dock_max_tilt, m["tilt_deg"].cpu().numpy())
+                if k % 5 == 0:
+                    dock_hip_margin = np.minimum(dock_hip_margin, _hip_margin_deg(env))
+                record("5. Scoot Back-In", f"scoot_dock.onnx | a={attempt} gap={float(rel_mm[0,0]):+.1f}mm y={float(rel_mm[0,1]):+.1f}mm")
 
         # Phase 5a: Powered Docked Rest (1.0 s at all-zero command) + measure hip torque & margin
         rest_drops = np.zeros(num_trials, dtype=np.int32)
@@ -807,14 +917,21 @@ def run_closed_loop(
             mag_N=mag_N,
             vin=vin,
             realistic_dr=realistic_dr,
+            fine_align=fine_align,
+            funnel_walls=funnel_walls,
+            max_attempts=max_attempts,
             scoot_alphas=[scoot_alpha_leg, scoot_alpha_head],
             disarm_s=disarm_s,
             wake_sit_s=wake_sit_s,
             dock_port_z_mm=round(dock_port_z * 1000.0, 1),
             port_z_std_mm=round(port_z_std_mm, 2),
             dock_hood_z0_mm=round(z0_hood_val * 1000.0, 1),
+            docked_attempt_1=int(np.sum((dock_attempt == 1) & docked_ok)),
+            docked_attempt_2=int(np.sum((dock_attempt >= 1) & (dock_attempt <= 2) & docked_ok)),
+            docked_attempt_3=int(np.sum((dock_attempt >= 1) & (dock_attempt <= 3) & docked_ok)),
             docked_22mm=sum(r["docked"] for r in rows),
             docked_15mm=sum(r["docked"] and r["cross_dy_mm"] is not None and abs(r["cross_dy_mm"]) <= 15.0 for r in rows),
+            docked_10mm=sum(r["docked"] and r["cross_dy_mm"] is not None and abs(r["cross_dy_mm"]) <= 10.0 for r in rows),
             docked_5mm=sum(r["docked"] and r["cross_dy_mm"] is not None and abs(r["cross_dy_mm"]) <= 5.0 for r in rows),
             cross_abs_dy_p50_p90_mm=[round(float(np.percentile(valid_dy, 50)), 1), round(float(np.percentile(valid_dy, 90)), 1)] if valid_dy else None,
             cross_abs_dz_p50_p90_mm=[round(float(np.percentile(valid_dz, 50)), 1), round(float(np.percentile(valid_dz, 90)), 1)] if valid_dz else None,
@@ -993,6 +1110,9 @@ def main():
     ap.add_argument("--no-dr", action="store_true", help="Disable realistic DR and obs noise")
     ap.add_argument("--scoot-alpha-leg", type=float, default=0.0)
     ap.add_argument("--scoot-alpha-head", type=float, default=0.0)
+    ap.add_argument("--fine-align", action="store_true", help="Pre-turn AprilTag vy fine alignment to +-5 mm")
+    ap.add_argument("--funnel-walls", action="store_true", help="Enable v1.1 physical +-26 mm funnel wall sliding contact")
+    ap.add_argument("--max-attempts", type=int, default=1, help="Max docking attempts with automatic stand-up retry")
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--video", type=Path, default=None)
     ap.add_argument("--montage", type=Path, default=None)
@@ -1009,6 +1129,7 @@ def main():
             num_trials=a.trials, seat_mu=a.seat_mu, mag_N=a.mag, vin=a.vin, seed=a.seed,
             wake_sit_s=a.wake_sit_s, disarm_s=a.disarm_s, realistic_dr=not a.no_dr,
             scoot_alpha_leg=a.scoot_alpha_leg, scoot_alpha_head=a.scoot_alpha_head,
+            fine_align=a.fine_align, funnel_walls=a.funnel_walls, max_attempts=a.max_attempts,
         )
     else:
         res = run_closed_loop(
